@@ -93,7 +93,23 @@ const ipOf = (req) => (IP_HEADER && req.headers[IP_HEADER.toLowerCase()]?.split(
 
 // ---------- Stats: daily totals only, nothing about who did what ----------
 
-const EVENTS = ["visit", "wrote", "sent", "open-x", "open-linkedin", "open-reddit"]; // the ones browsers may send
+// To count people once a day, visitors are told apart by a scrambled mix of their address and browser.
+// It's only in memory, and is thrown away each day. A restart forgets it too, so someone can be counted again.
+let seen = { day: "", salt: "", who: new Set() };
+function firstToday(req) {
+  if (seen.day !== today()) seen = { day: today(), salt: randomUUID(), who: new Set() };
+  const id = sha(seen.salt + ipOf(req) + (req.headers["user-agent"] ?? ""));
+  return !seen.who.has(id) && Boolean(seen.who.add(id));
+}
+const deviceOf = (req) => { const ua = req.headers["user-agent"] ?? ""; return /ipad|tablet|android(?!.*mobile)/i.test(ua) ? "Tablet" : /mobi|iphone|android/i.test(ua) ? "Phone" : "Computer"; };
+// "America/New_York" to "New York, America". Only real time zones are kept.
+function placeOf(zone) {
+  try { zone = new Intl.DateTimeFormat("en", { timeZone: String(zone) }).resolvedOptions().timeZone; } catch { return "Unknown"; }
+  const parts = zone.replaceAll("_", " ").split("/");
+  return parts.length > 1 ? `${parts.at(-1)}, ${parts[0]}` : "Unknown";
+}
+
+const EVENTS = ["visit", "real", "wrote", "sent", "open-x", "open-linkedin", "open-reddit"]; // the ones browsers may send
 const BOTS = /bot|crawl|spider|slurp|preview|headless|lighthouse|monitor|facebookexternalhit|curl|wget|python|axios/i;
 const isOwner = (user) => Boolean(user && OWNER_EMAIL && user.email === OWNER_EMAIL.trim().toLowerCase());
 const today = () => new Date().toISOString().slice(0, 10);
@@ -105,16 +121,16 @@ function count(name) {
 const KNOWN = [["X", /^(t\.co|(.+\.)?(x|twitter)\.com)$/], ["LinkedIn", /^(lnkd\.in|(.+\.)?linkedin\.(com|android))$/], ["Reddit", /^(redd\.it|(.+\.)?reddit\.com)$/],
   ["Google", /^(.+\.)?google\.[a-z.]+$/], ["Bing", /^(.+\.)?bing\.com$/], ["DuckDuckGo", /^(.+\.)?duckduckgo\.com$/],
   ["Facebook", /^(.+\.)?facebook\.com$/], ["Instagram", /^(.+\.)?instagram\.com$/], ["YouTube", /^(youtu\.be|(.+\.)?youtube\.com)$/]];
-function sourceOf(input) {
+function sourceOf(input, start = "from ") {
   const ref = String(input.ref ?? "").toLowerCase(), site = String(input.site ?? "").toLowerCase();
   const name = /^[a-z0-9][\w-]{0,39}$/.test(ref) ? `Link: ${ref}`
     : !site ? "Direct or unknown"
     : KNOWN.find(([, hosts]) => hosts.test(site))?.[0] ?? (/^[a-z0-9.-]{1,60}$/.test(site) ? site.replace(/^www\./, "") : "Other");
   // Anyone can send made-up names, so only so many different ones are kept each day.
-  const key = "from " + name;
+  const key = start + name;
   const room = one("SELECT 1 FROM stats WHERE day = ? AND name = ?", today(), key)
-    || one("SELECT count(*) AS n FROM stats WHERE day = ? AND name LIKE 'from %'", today()).n < 50;
-  return room ? key : "from Other";
+    || one("SELECT count(*) AS n FROM stats WHERE day = ? AND name LIKE ?", today(), start + "%").n < 50;
+  return room ? key : start + "Other";
 }
 
 // ---------- Password reset emails ----------
@@ -212,13 +228,22 @@ const routes = {
     limit("count from " + ipOf(req), 100);
     count(input.what);
     if (input.what === "visit") count(sourceOf(input));
+    if (input.what === "real" && firstToday(req)) { // someone who scrolled, tapped, typed or moved the mouse
+      count("person");
+      count(sourceOf(input, "person from "));
+      count("person on " + deviceOf(req));
+      count("person in " + placeOf(input.zone));
+    }
     return {};
   },
   "GET /api/stats": ({ user }) => {
     // Only the owner. On this computer, before an owner is set, anyone using it can look.
     if (!isOwner(user) && (HTTPS || OWNER_EMAIL)) throw fail(403, "Only the owner can see this.");
     const since = new Date(Date.now() - 89 * 864e5).toISOString().slice(0, 10);
-    return { today: today(), rows: all("SELECT day, name, n FROM stats WHERE day >= ? ORDER BY day", since) };
+    const accounts = all(`SELECT email, created, (SELECT count(*) FROM startups WHERE user_id = users.id) AS startups,
+      (SELECT count(*) FROM posts WHERE user_id = users.id) AS posts FROM users ORDER BY created DESC`)
+      .filter((a) => !isOwner(a)).map(({ created, startups, posts }) => ({ created, startups, posts })); // no emails
+    return { today: today(), rows: all("SELECT day, name, n FROM stats WHERE day >= ? ORDER BY day", since), accounts: { total: accounts.length, list: accounts.slice(0, 100) } };
   },
   "POST /api/login": async ({ req, res, input }) => {
     const { email, password } = credentials(input);

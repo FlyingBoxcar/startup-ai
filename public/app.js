@@ -174,6 +174,7 @@ function showAI(message) {
   $("aiLink").textContent = linked ? "Unlink" : "Link AI account";
   $("aiLink").classList.toggle("plain", linked);
   $("undo").hidden = !before || busy;
+  $("cancelAI").hidden = !busy;
   $("model").hidden = !linked;
   $("model").value = aiChoice();
   $("askNote").textContent = linked ? "Answers show up here. Finding competitors needs the web, so it opens in Claude."
@@ -187,14 +188,19 @@ let progress = () => {}; // changes the "working on it" message while an AI job 
 async function withAI(working, job) {
   if (busy) return;
   busy = true;
+  aiStop = new AbortController();
+  $("cancelAI").disabled = false;
+  (spot ?? $("aiText")).after($("cancelAI"));
   showAI(working);
   const start = Date.now();
   progress = (message) => showAI(working = message);
   const clock = setInterval(() => showAI(`${working} ${Math.round((Date.now() - start) / 1000)} seconds so far.`), 5000);
   let message;
-  try { message = await job(); if (spot) spot.after($("undo")); } catch (err) { message = err.message; }
+  try { message = await job(); } catch (err) { message = err.message; }
+  if (spot) spot.after($("undo"));
   clearInterval(clock);
   busy = false;
+  aiStop = null;
   showAI(message);
 }
 
@@ -255,6 +261,8 @@ async function fillWithAI(ids, request) {
     return `Done by ${writer}. Check it before you post, especially anything marked (guess).`;
   } catch (err) {
     if (ready.length) save();
+    // Posts that were already done stay, and Undo takes them back out.
+    if (err.canceled) err.message = ready.length ? `Canceled. ${ready.join(" and ")} finished first, so ${ready.length > 1 ? "they're" : "it's"} filled in.` : "Canceled. Nothing changed.";
     err.ready = ready;
     throw err;
   }
@@ -279,6 +287,7 @@ function runAsk(ask) {
   });
 }
 
+$("cancelAI").onclick = () => { $("cancelAI").disabled = true; aiStop?.abort(); };
 $("undo").onclick = () => {
   if (before?.startup === current) {
     for (const [id, text] of Object.entries(before.drafts)) $(id).value = text;
@@ -657,6 +666,7 @@ form.onsubmit = (e) => {
       if (empty) before = null; // nothing to go back to
       return message;
     } catch (err) {
+      if (err.canceled) throw err;
       if (empty) { before = null; useTemplates(true); if (typedIn.size) { current.data.edited = true; save(); } }
       const some = err.ready?.length ? `${err.ready.join(" and ")} finished, but the rest didn't.` : "";
       throw new Error([err.message, some, empty ? "Basic templates fill the gaps for now." : some ? "" : "Your posts haven't changed."].filter(Boolean).join(" "));

@@ -92,6 +92,8 @@ async function readStream(res, names, onField) {
   }
 }
 
+let aiStop = null; // the running job's AbortController. Aborting it stops the AI request.
+const ifStopped = () => { if (aiStop?.signal.aborted) throw Object.assign(new Error("Canceled."), { canceled: true }); };
 const again = (message) => Object.assign(new Error(message), { again: true }); // worth a second try
 
 // Asks for an object with these text fields, and returns it.
@@ -106,12 +108,13 @@ async function askAI(prompt, fields, { seconds = 90, onField, onRetry } = {}) {
 
 // The second try uses another AI and asks for the format in plain words, since some AIs return nothing with a strict format.
 async function askOnce(prompt, fields, seconds, onField, second) {
+  ifStopped();
   const slow = "The AI took too long. Try again" + (aiChoice() === "free" ? ", or pick Claude, which is usually faster." : ".");
   let res;
   try {
     res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
-      signal: AbortSignal.timeout(seconds * 1000),
+      signal: AbortSignal.any([AbortSignal.timeout(seconds * 1000), ...(aiStop ? [aiStop.signal] : [])]),
       headers: { Authorization: "Bearer " + aiKey(), "Content-Type": "application/json" },
       body: JSON.stringify({
         models: (second ? BACKUP : MODELS)[aiChoice()],
@@ -129,6 +132,7 @@ async function askOnce(prompt, fields, seconds, onField, second) {
       }),
     });
   } catch (err) {
+    ifStopped();
     if (err.name === "TimeoutError") throw again(slow);
     throw new Error("Couldn't reach the AI. Check your internet and try again.");
   }
@@ -137,6 +141,7 @@ async function askOnce(prompt, fields, seconds, onField, second) {
     out = res.ok && onField && res.headers.get("content-type")?.includes("event-stream")
       ? await readStream(res, Object.keys(fields), onField) : await res.json();
   } catch (err) {
+    ifStopped();
     if (err.name === "TimeoutError") throw again(slow);
     if (res.ok) throw again("The AI's answer got cut off. Try again.");
   }

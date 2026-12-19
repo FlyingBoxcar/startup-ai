@@ -17,7 +17,8 @@ async function api(method, path, data) {
 const session = api("GET", "/api/me");
 
 // Adds one to today's totals on the server. Nothing about the person is sent.
-function count(what, extra = {}) { api("POST", "/api/count", { what, ...extra }).catch(() => {}); }
+const OWNER_HERE = "startup-ai-owner"; // set once the owner has logged in on this browser, so their own visits never count
+function count(what, extra = {}) { try { if (localStorage.getItem(OWNER_HERE)) return; } catch {} api("POST", "/api/count", { what, ...extra }).catch(() => {}); }
 // The same, but at most once per visit (in this tab, until it's closed).
 function countOnce(what, extra) {
   try {
@@ -31,6 +32,25 @@ function countOnce(what, extra) {
   if (from !== location.hostname) countOnce("visit", { site: from, ref: new URLSearchParams(location.search).get("ref") ?? "" });
 }
 
+// Counts a visit as real once someone scrolls, taps, types or moves the mouse. Bots mostly don't.
+{
+  let first = {};
+  try {
+    const now = { site: URL.parse(document.referrer)?.hostname ?? "", ref: new URLSearchParams(location.search).get("ref") ?? "" };
+    first = JSON.parse(sessionStorage.getItem("came-from")) ?? now; // where they were before their first page here
+    sessionStorage.setItem("came-from", JSON.stringify(first));
+  } catch {}
+  const signs = ["pointermove", "pointerdown", "keydown", "wheel", "touchstart"];
+  const real = (e) => {
+    if (!e.isTrusted || navigator.webdriver) return;
+    signs.forEach((sign) => removeEventListener(sign, real));
+    countOnce("real", { ...first, zone: Intl.DateTimeFormat().resolvedOptions().timeZone });
+  };
+  let counted = false;
+  try { counted = Boolean(sessionStorage.getItem("counted-visit")); } catch {}
+  if (counted) signs.forEach((sign) => addEventListener(sign, real, { passive: true }));
+}
+
 function menuLink(href, text) {
   const a = document.createElement("a");
   a.href = href;
@@ -39,6 +59,7 @@ function menuLink(href, text) {
 }
 
 session.then(({ user }) => {
+  if (user?.owner) try { localStorage.setItem(OWNER_HERE, "1"); } catch {}
   const nav = document.getElementById("nav");
   if (!user) return nav.replaceChildren(menuLink("/login", "Log in"), menuLink("/signup", "Sign up"));
   const out = document.createElement("button");

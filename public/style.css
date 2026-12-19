@@ -141,7 +141,7 @@ button.link, footer button { background:none; border:0; color:inherit; }
 .aibar p { flex:0 1 auto; max-width:560px; }
 .spot { margin-top:12px; font-size:15px; }
 .spot:empty { display:none; }
-#undo { margin-top:10px; }
+#undo, #cancelAI { margin-top:10px; }
 .bar h2 { margin-right:auto; }
 .bar .link:disabled { opacity:.45; text-decoration:none; }
 .services { display:grid; gap:26px; margin-top:20px; }
@@ -301,3 +301,5 @@ button.link, footer button { background:none; border:0; color:inherit; }
 @media (max-width:480px) { .tabs { gap:2px; } .tabs a { padding:9px 11px; } }
 #addOther { margin-left:auto; text-align:right; } #addOther:not([hidden]) + #resetLayout { margin-left:0; }
 .extension { border-top:1px solid var(--rule); margin-top:14px; padding-top:12px; overflow-wrap:anywhere; } .alone .extension { border:0; margin:0; padding:0; }
+#accountTable { margin-top:12px; } .panel h3 + .statrows { margin:10px 0 18px; }
+@media (min-width:701px) { #tiles { grid-template-columns:repeat(3, 1fr); } }

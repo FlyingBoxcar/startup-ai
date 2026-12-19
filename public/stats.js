@@ -27,10 +27,11 @@ function draw() {
   const on = new Map(rows.map((r) => [r.day + r.name, r.n])), at = (day, name) => on.get(day + name) ?? 0;
 
   const visits = total("visit");
-  $("tiles").replaceChildren(...[["Visits", "visit"], ["Wrote posts", "wrote"], ["Opened a site to post", "sent"], ["Signed up", "signup"]].map(([title, name]) => {
-    const n = total(name);
+  $("tiles").replaceChildren(...[["Real people", "person"], ["Visits", "visit"], ["Accounts", "accounts"], ["Wrote posts", "wrote"], ["Opened a site to post", "sent"], ["Signed up", "signup"]].map(([title, name]) => {
+    const n = name === "accounts" ? data.accounts.total : total(name), percent = visits ? `${n && n / visits < .01 ? "Under 1" : Math.round(n / visits * 100)}% of visits` : "";
+    const note = { person: "each counted once a day", visit: `${number(total("real"))} looked real`, accounts: "right now, without yours" }[name] ?? percent;
     return make("div", { className: "panel" }, make("p", { className: "soft", textContent: title }), make("p", { className: "big", textContent: number(n) }),
-      make("p", { className: "soft", textContent: name === "visit" ? "" : visits ? `${n && n / visits < .01 ? "Under 1" : Math.round(n / visits * 100)}% of visits` : "" }));
+      make("p", { className: "soft", textContent: note }));
   }));
 
   const top = Math.max(...days.map((day) => at(day, "visit")));
@@ -47,16 +48,32 @@ function draw() {
   $("firstDay").textContent = niceDay(days[0]);
   $("lastDay").textContent = "Today";
   $("table").replaceChildren(...days.toReversed().map((day) => make("tr", {}, make("th", { scope: "row", textContent: niceDay(day) }),
-    ...["visit", "wrote", "sent", "signup"].map((name) => make("td", { textContent: number(at(day, name)) })))));
+    ...["person", "visit", "wrote", "sent", "signup"].map((name) => make("td", { textContent: number(at(day, name)) })))));
 
-  const from = [...new Set(rows.filter((r) => r.name.startsWith("from ")).map((r) => r.name))].map((name) => [name.slice(5), total(name)]).sort((a, b) => b[1] - a[1]);
-  drawRows("sources", from.length > 12 ? [...from.slice(0, 11), ["Everything else", from.slice(11).reduce((sum, [, n]) => sum + n, 0)]] : from, "Nothing yet.");
+  const list = (id, start, empty) => {
+    const found = [...new Set(rows.filter((r) => r.name.startsWith(start)).map((r) => r.name))].map((name) => [name.slice(start.length), total(name)]).sort((a, b) => b[1] - a[1]);
+    drawRows(id, found.length > 12 ? [...found.slice(0, 11), ["Everything else", found.slice(11).reduce((sum, [, n]) => sum + n, 0)]] : found, empty);
+  };
+  list("sources", "from ", "Nothing yet.");
+  list("peopleFrom", "person from ", "No real people counted yet.");
+  list("peopleOn", "person on ", "Nothing yet.");
+  list("peopleIn", "person in ", "Nothing yet.");
   drawRows("sites", [["X", total("open-x")], ["LinkedIn", total("open-linkedin")], ["Reddit", total("open-reddit")]], "Nobody has opened a post yet.");
+}
+
+function drawAccounts() {
+  const { total, list } = data.accounts;
+  $("accountNote").textContent = !total ? "Nobody but you has an account right now. Deleted accounts aren't listed."
+    : `${number(total)} ${total === 1 ? "account" : "accounts"}, not counting yours or deleted ones.${total > list.length ? ` The newest ${list.length} are listed.` : ""} If you made a second account, it's in here too.`;
+  $("accountTable").hidden = !total;
+  $("accountRows").replaceChildren(...list.map((a) => make("tr", {},
+    make("th", { scope: "row", textContent: new Date(a.created).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) }),
+    make("td", { textContent: number(a.startups) }), make("td", { textContent: number(a.posts) }))));
 }
 
 $("range").onchange = draw;
 $("refExample").textContent = `${location.origin}/?ref=reddit`;
-api("GET", "/api/stats").then((out) => { data = out; draw(); $("page").hidden = false; }).catch((err) => {
+api("GET", "/api/stats").then((out) => { data = out; draw(); drawAccounts(); $("page").hidden = false; }).catch((err) => {
   $("problem").textContent = err.status === 403 ? "This page is only for the owner. Log in with the owner's account to see it." : err.message;
   $("problem").hidden = false;
 });

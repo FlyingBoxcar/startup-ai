@@ -27,6 +27,24 @@
     </div>
     <div class="stats" id="tiles"></div>
     <section class="panel">
+      <h2>Accounts</h2>
+      <p class="soft" id="accountNote"></p>
+      <div class="scroll" id="accountTable" hidden><table>
+        <thead><tr><th>Joined</th><th>Startups</th><th>Posts</th></tr></thead>
+        <tbody id="accountRows"></tbody>
+      </table></div>
+    </section>
+    <section class="panel">
+      <h2>Real people</h2>
+      <p class="soft">They scrolled, tapped, typed or moved the mouse, which most bots don't do. This check was added on December 19, 2026, so earlier visits weren't checked.</p>
+      <h3>Came from</h3>
+      <div id="peopleFrom" class="statrows"></div>
+      <h3>Using a</h3>
+      <div id="peopleOn" class="statrows"></div>
+      <h3>Time zone</h3>
+      <div id="peopleIn" class="statrows"></div>
+    </section>
+    <section class="panel">
       <h2>Visits per day</h2>
       <p class="soft" id="dayNote" role="status"></p>
       <div id="days" class="days"></div>
@@ -34,13 +52,13 @@
       <details class="addpost">
         <summary>See every day as a table</summary>
         <div class="scroll"><table>
-          <thead><tr><th>Day</th><th>Visits</th><th>Wrote posts</th><th>Opened a site</th><th>Signed up</th></tr></thead>
+          <thead><tr><th>Day</th><th>Real people</th><th>Visits</th><th>Wrote posts</th><th>Opened a site</th><th>Signed up</th></tr></thead>
           <tbody id="table"></tbody>
         </table></div>
       </details>
     </section>
     <section class="panel">
-      <h2>Where visits came from</h2>
+      <h2>Where all visits came from</h2>
       <div id="sources" class="statrows"></div>
       <p class="soft">Apps often hide where people came from. To be sure, add a name to links you share, like <strong id="refExample"></strong></p>
     </section>
@@ -48,7 +66,7 @@
       <h2>Posts opened by site</h2>
       <div id="sites" class="statrows"></div>
     </section>
-    <p class="soft statsnote">A visit lasts until the tab is closed. Your own visits don't count while you're logged in as the owner. Days change at midnight UTC. We can't see if someone pressed post on the other site.</p>
+    <p class="soft statsnote">A visit lasts until the tab is closed. Your own visits don't count in a browser where you've logged in as the owner, even after you log out. Someone can be counted twice if they switch devices or the site updates. Days change at midnight UTC. We can't see if someone pressed post on the other site.</p>
   </div>
 </main>
 </body>
