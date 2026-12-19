@@ -82,6 +82,49 @@ function fillVscode(embed, heading, body) {
   });
 }
 
+// ---------- On the dashboard, an extension's numbers go inside its startup's card ----------
+const inCard = (embed) => DASHBOARD && embed.kind === "vscode";
+const plain = (text) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
+// The startup it was added to, or the one with the same name. Undefined when there isn't one.
+const ownerOf = (embed) => allNames().find((name) => name === embed.startup)
+  ?? allNames().find((name) => plain(name) && plain(name) === plain(embed.value.split(".").slice(1).join(".")));
+const sameCard = (a, b) => inCard(a) && inCard(b) && a.value === b.value && ownerOf(a) === ownerOf(b);
+const extensionBlocks = new Map(); // kept, so redrawing the cards doesn't get the numbers again
+
+function extensionBlock(embed) {
+  const heading = make("strong", { textContent: embed.title }), numbers = make("dl"), note = make("p", { className: "soft", textContent: "Getting the numbers…" });
+  const remove = make("button", { type: "button", className: "link", textContent: "Remove" });
+  remove.setAttribute("aria-label", `Remove ${embed.title}`);
+  remove.onclick = async () => {
+    if (!confirm("Remove this extension from your Dashboard and Analytics? Nothing changes on the Marketplace.")) return;
+    try { await saveEmbeds(embeds.filter((e) => !sameCard(e, embed))); drawEvery(); showView(); showShortcut(); } catch (err) { alert("Not removed. " + err.message); }
+  };
+  Promise.allSettled([marketplace(embed.value), openVsx(embed.value)]).then(([store, vsx]) => {
+    const failed = (r) => r.status === "rejected", s = store.value, v = vsx.value;
+    if (!failed(store) && !failed(vsx) && !s && !v) { note.textContent = "Couldn't find that extension. Check the link, remove this and add it again."; return; }
+    if (s) heading.textContent = s.name;
+    numbers.replaceChildren(...[["VS Code Marketplace", s && number(s.downloads)], ["Open VSX", v && number(v.downloads)], ["Rating", s?.rating && `${number(s.rating)}/5`]]
+      .map(([label, n]) => make("div", {}, make("dt", { textContent: label }), make("dd", { textContent: n || "–" }))));
+    note.textContent = failed(store) || failed(vsx) ? "Some numbers couldn't load. Refresh to try again." : "Installs and downloads. The same person can count more than once.";
+  });
+  return make("div", { className: "extension" }, make("p", { className: "soft", textContent: "VS Code extension" }), heading, numbers, note,
+    make("p", { className: "postlinks" }, outside("https://marketplace.visualstudio.com/items?itemName=" + encodeURIComponent(embed.value), "See page"),
+      outside("https://marketplace.visualstudio.com/manage", "Full report"), remove));
+}
+
+// Runs each time the cards are drawn. Extensions without a startup get a card of their own.
+function placeExtensions() {
+  const list = embeds.filter(inCard), cards = $("everyList");
+  cards.querySelectorAll(".extension").forEach((block) => block.remove());
+  cards.querySelectorAll(".alone").forEach((card) => card.remove());
+  for (const embed of list.filter((e, i) => list.findIndex((o) => sameCard(o, e)) === i)) {
+    if (!extensionBlocks.has(embed.id)) extensionBlocks.set(embed.id, extensionBlock(embed));
+    const block = extensionBlocks.get(embed.id), owner = ownerOf(embed);
+    const card = owner === undefined ? null : [...cards.children].find((c) => c.dataset.startup === owner);
+    if (card) card.append(block); else cards.append(make("article", { className: "startup alone" }, block));
+  }
+}
+
 function embedPanel(embed) {
   const heading = make("h2", { textContent: embed.title }), body = make("div", { className: "embedbody" });
   const links = make("p", { className: "postlinks" });
@@ -137,8 +180,9 @@ $("embedForm").onsubmit = async (e) => {
     if (embeds.some((o) => o.kind === embed.kind && o.value === embed.value && (o.startup ?? null) === embed.startup)) throw new Error("You already added that.");
     if (embeds.length >= 12) throw new Error("You can add up to 12.");
     await saveEmbeds([...embeds, embed]);
-    const panel = embedPanel(embed);
-    addWidget(panel);
+    let panel;
+    if (inCard(embed)) { drawEvery(); panel = extensionBlocks.get(embed.id) ?? $("every"); }
+    else addWidget(panel = embedPanel(embed));
     showView();
     showShortcut();
     $("embedValue").value = "";
@@ -171,7 +215,8 @@ session.then(async ({ user }) => {
     await saveEmbeds([...embeds, ...extra].slice(0, 12));
     localStorage.removeItem(LOCAL_EMBEDS);
   }
-  embeds.forEach((embed) => addWidget(embedPanel(embed)));
+  embeds.filter((embed) => !inCard(embed)).forEach((embed) => addWidget(embedPanel(embed)));
+  placeExtensions();
   postsReady.then(showView);
   showShortcut();
 }).catch((err) => console.warn("Other analytics didn't load:", err.message));

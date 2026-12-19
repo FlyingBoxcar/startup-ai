@@ -76,7 +76,7 @@ function viewing() {
 function showView() {
   const name = viewing(), some = allNames().length > 0;
   $("viewTitle").textContent = DASHBOARD ? "Dashboard" : name === null ? "Analytics" : name || NO_NAME;
-  $("every").hidden = !DASHBOARD || !some;
+  $("every").hidden = !DASHBOARD || !(some || $("everyList").children.length);
   $("linkPanel").hidden = DASHBOARD || !shown().length;
   $("addByHand").hidden = DASHBOARD; // a post needs to belong to a startup
   // The dashboard has every panel. Analytics has this startup's, and any that aren't tied to a startup they still have.
@@ -97,11 +97,14 @@ function drawEvery() {
       return { label, average: some.length ? total(some, "views") / some.length : 0 };
     }).sort((a, b) => b.average - a.average)[0];
     const note = !list.length ? "No posts yet." : best.average ? `Best on ${best.label}: ${plural(Math.round(best.average), "view")} per post.` : "Fill in views to see its best site.";
-    return make("article", { className: "startup" }, open,
+    const card = make("article", { className: "startup" }, open,
       make("dl", {}, ...[["Posts", list.length], ...Object.entries(MEASURES).map(([key, label]) => [label, filled(list, key).length ? total(list, key) : null])]
         .map(([label, n]) => make("div", {}, make("dt", { textContent: label }), make("dd", { textContent: n === null ? "–" : number(n) })))),
       make("p", { className: "soft", textContent: note }));
+    card.dataset.startup = name;
+    return card;
   }));
+  window.placeExtensions?.(); // in embeds.js
 }
 
 async function attempt(job) {
