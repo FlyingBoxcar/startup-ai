@@ -17,14 +17,14 @@
   <nav id="nav"></nav>
 </header>
 <main class="workspace">
-  <nav class="tabs" aria-label="Pages"><a href="/profile">Profile</a><a href="/app">Posts</a><a href="/analytics" aria-current="page">Analytics</a></nav>
+  <nav class="tabs" aria-label="Pages"><a href="/dashboard">Dashboard</a><a href="/profile">Profile</a><a href="/app">Posts</a><a href="/analytics">Analytics</a></nav>
   <p id="loadError" class="error" hidden>Couldn't load. Check that the app is running, then refresh.</p>
   <div id="page" hidden>
     <p id="signedOut" class="notice" hidden>This is only saved in this browser. <a href="/signup">Create a free account</a> to keep it.</p>
     <div class="bar">
       <h1 id="viewTitle">Dashboard</h1>
       <button type="button" class="link" id="resetLayout" hidden>Reset layout</button>
-      <select id="filter" aria-label="Dashboard or one startup" hidden></select>
+      <select id="filter" aria-label="Which startup" hidden></select>
     </div>
     <p id="moved" class="hiddentext" role="status"></p>
     <div id="widgets">
@@ -62,7 +62,7 @@
       <p class="soft" id="help"></p>
       <p class="error" id="problem" role="alert" hidden></p>
       <div id="list"></div>
-      <details class="addpost">
+      <details class="addpost" id="addByHand">
         <summary>Add a post by hand</summary>
         <form id="add">
           <div><label for="addSite">Site</label><select id="addSite"></select></div>

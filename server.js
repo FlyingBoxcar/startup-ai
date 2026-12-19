@@ -335,7 +335,7 @@ const routes = {
 
 const HTML = "text/html; charset=utf-8", JS = "text/javascript; charset=utf-8";
 const pages = {
-  "/": ["index.html", HTML], "/app": ["app.html", HTML], "/profile": ["app.html", HTML], "/analytics": ["analytics.html", HTML],
+  "/": ["index.html", HTML], "/app": ["app.html", HTML], "/profile": ["app.html", HTML], "/analytics": ["analytics.html", HTML], "/dashboard": ["analytics.html", HTML],
   "/login": ["account.html", HTML], "/signup": ["account.html", HTML],
   "/forgot": ["account.html", HTML], "/reset": ["account.html", HTML], "/recover": ["account.html", HTML], "/recovery": ["account.html", HTML], "/privacy": ["privacy.html", HTML], "/stats": ["stats.html", HTML],
   "/style.css": ["style.css", "text/css; charset=utf-8"],

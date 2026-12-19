@@ -294,7 +294,8 @@ button.link, footer button { background:none; border:0; color:inherit; }
 /* One card per startup on Analytics */
 .every { display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:12px; margin-top:14px; }
 .startup { border:1px solid var(--edge); border-radius:12px; padding:16px; min-width:0; overflow-wrap:anywhere; }
-.startup .link { font-size:18px; font-weight:700; text-align:left; margin:0; padding:0; }
+.startup > a { color:inherit; } .startup > a { font-size:18px; font-weight:700; text-align:left; margin:0; padding:0; }
 .startup dl { display:grid; grid-template-columns:repeat(4, auto); gap:8px; margin:12px 0; }
 .startup dt { font-size:13px; font-weight:400; color:var(--soft); margin:0; } .startup dd { font-size:20px; font-weight:700; margin:0; }
 #viewTitle { overflow-wrap:anywhere; min-width:0; }
+@media (max-width:480px) { .tabs { gap:2px; } .tabs a { padding:9px 11px; } }

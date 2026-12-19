@@ -1,6 +1,6 @@
 // Makes the sections of the Analytics tab movable: drag the bar on top, or use the arrow keys on it.
 // The layout is kept in this browser, so a phone and a computer can each have their own.
-const LAYOUT = "startup-ai-layout";
+const LAYOUT = DASHBOARD ? "startup-ai-layout-dashboard" : "startup-ai-layout";
 const board = $("widgets"), FIRST = [...board.children].map((w) => w.dataset.widget);
 const readLayout = () => { try { const l = JSON.parse(localStorage.getItem(LAYOUT)); return { order: l?.order ?? [], half: l?.half ?? [] }; } catch { return { order: [], half: [] }; } };
 const widgets = () => [...board.children];

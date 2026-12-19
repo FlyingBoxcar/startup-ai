@@ -147,6 +147,7 @@ $("embedForm").onsubmit = async (e) => {
 };
 
 session.then(async ({ user }) => {
+  if (!DASHBOARD) return; // these only show there
   embedUser = user;
   const local = localEmbeds();
   embeds = user ? (await api("GET", "/api/embeds")).list : local;
