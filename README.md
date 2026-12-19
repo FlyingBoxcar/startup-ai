@@ -1,53 +1,41 @@
 # Startup AI
 
-Write a post (or have it written from your startup info), pick X, LinkedIn or Reddit, and open each site with it filled in. The Ask Claude buttons open Claude with the startup filled in (prompts are in `ASKS` in `public/app.js`). Accounts save each person's startups.
+**Get your startup in front of the right people.** Tell it what you're building, and it gives you posts for X, LinkedIn and Reddit, ready to send.
 
-## Run it
+### [Try it free](https://web-production-4a84affe.up.railway.app/?ref=github)
 
-    cd ~/life-coach
-    npm start
+No account needed.
 
-Open http://localhost:4321. Press Ctrl+C in Terminal to stop. Needs Node 24 or newer and nothing else.
+![The Posts tab with a post each for X, LinkedIn and Reddit](docs/screenshot.png)
 
-## Files
+## How it works
 
-- `public/index.html`: main page
-- `public/app.html`, `public/app.js`: the Posts and Profile tabs (Profile has the startup info, ICP and offer). Post wording is in `writePosts`.
-- `public/analytics.html`, `public/analytics.js`, `public/posts.js`: the Analytics tab. People type in their own numbers.
-- `public/account.html`, `public/account.js`: log in, sign up and password reset
-- `public/privacy.html`: what the app saves. Keep it true when the app changes.
-- `public/stats.html`, `public/stats.js`: private totals at `/stats`, for the account in `OWNER_EMAIL`. Add `?ref=name` to a link you share to see visits from it.
-- `server.js`: accounts and saving
-- `data.db`: everyone's accounts and startups. Never share or upload it. Passwords are stored hashed.
-- `backups/`: a copy of `data.db` from each of the last 7 days the app ran
+1. **Describe your startup.** What it's called, who it's for and what it does.
+2. **Define your customer and your offer.** It starts both for you, and you fill in the gaps.
+3. **Get a post for each site.** Start from simple templates, or link an AI account and have AI write them.
+4. **Open the sites with your post filled in.** Open all three at once, or pick one. You press post yourself.
+5. **See what works.** Add your views, likes and replies to compare the three sites.
 
-## Linking an AI account
+You can also ask Claude to poke holes in your idea, find your competitors, or help you get your first 10 users.
 
-`public/ai.js` links each person's own OpenRouter account, with free AI models by default and Claude as a paid choice. Their key stays in their browser. Change `MODELS` there to use different ones. Online, linking needs https.
+## Who it's for
 
-## Bringing back a backup
+People building something on their own who'd rather work on it than stare at an empty post box.
 
-Stop the app. Move `data.db`, `data.db-wal` and `data.db-shm` somewhere safe, copy the backup you want to `data.db`, then start the app.
+## Common questions
 
-## Putting it online
+**Does it post for me?** No. It opens each site with your post ready, and nothing goes out until you press post.
 
-1. Pick a host that runs Node 24 and has a disk that's kept between restarts. Without one, every account is wiped on each update.
-2. Set everything in `.env.example` in the host's settings, with `DB_FILE` on the kept disk.
-3. Start it with `npm start`.
-4. Check sign up, log in, password reset and linking an AI account on the real address.
+**Do I have to give it my passwords?** No. It never asks for your X, LinkedIn or Reddit login.
 
-The daily backups sit on the same disk as the database. Turn on the host's own disk backups too, or download a copy now and then.
+**Do I need to pay for AI?** No. The templates work without AI, and you can link an OpenRouter account to use free AI models. Claude is there as a paid choice, billed to your own account.
 
-Run one copy of the app at a time: the database is a file, and the limits on password tries are kept in memory.
+**What do you save?** Without an account, your work stays in your browser. The [privacy page](https://web-production-4a84affe.up.railway.app/privacy) covers the rest.
 
-Not done: checking that a new account's email really belongs to that person. Password reset still only goes to the email's owner.
+## Tell me what's broken
 
-## Where it's online
+It's new, so honest feedback helps a lot. [Open an issue](https://github.com/FlyingBoxcar/startup-ai/issues) and say where you got stuck or what's missing. Please don't put private info in there, because anyone can read it.
 
-Railway project `startup-ai`, service `web`, disk mounted at `/data`. Test address: https://web-production-4a84affe.up.railway.app
+## For developers
 
-Changes on this computer don't go online by themselves. To send them, run this in this folder:
-
-    railway up --service web
-
-Settings are under Variables in Railway. `.railwayignore` keeps the database, backups and `.env` out of uploads.
+Plain JavaScript on Node 24 with SQLite, and nothing to install. See the [setup notes](docs/SETUP.md).
