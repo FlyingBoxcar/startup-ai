@@ -109,13 +109,13 @@ function placeOf(zone) {
   return parts.length > 1 ? `${parts.at(-1)}, ${parts[0]}` : "Unknown";
 }
 
-const EVENTS = ["visit", "real", "wrote", "sent", "open-x", "open-linkedin", "open-reddit"]; // the ones browsers may send
+const EVENTS = ["visit", "real", "time", "wrote", "sent", "open-x", "open-linkedin", "open-reddit"]; // the ones browsers may send
 const BOTS = /bot|crawl|spider|slurp|preview|headless|lighthouse|monitor|facebookexternalhit|curl|wget|python|axios/i;
 const isOwner = (user) => Boolean(user && OWNER_EMAIL && user.email === OWNER_EMAIL.trim().toLowerCase());
 const today = () => new Date().toISOString().slice(0, 10);
 
-function count(name) {
-  run("INSERT INTO stats VALUES (?, ?, 1) ON CONFLICT DO UPDATE SET n = n + 1", today(), name);
+function count(name, n = 1) {
+  run("INSERT INTO stats VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET n = n + excluded.n", today(), name, n);
 }
 // Where a visit came from: the ?ref= name on the link if it has one, otherwise the site it was on.
 const KNOWN = [["X", /^(t\.co|(.+\.)?(x|twitter)\.com)$/], ["LinkedIn", /^(lnkd\.in|(.+\.)?linkedin\.(com|android))$/], ["Reddit", /^(redd\.it|(.+\.)?reddit\.com)$/],
@@ -226,6 +226,12 @@ const routes = {
     if (!EVENTS.includes(input.what)) throw fail(400, "Bad request.");
     if (isOwner(user) || BOTS.test(req.headers["user-agent"] ?? "bot")) return {};
     limit("count from " + ipOf(req), 100);
+    if (input.what === "time") { // seconds since this visit last reported
+      if (!Number.isInteger(input.seconds) || input.seconds < 1) throw fail(400, "Bad request.");
+      count("seconds", Math.min(input.seconds, 3600));
+      if (input.first === true) count("timed"); // visits that have a time, for the average
+      return {};
+    }
     count(input.what);
     if (input.what === "visit") count(sourceOf(input));
     if (input.what === "real" && firstToday(req)) { // someone who scrolled, tapped, typed or moved the mouse

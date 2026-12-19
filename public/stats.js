@@ -1,6 +1,8 @@
 const $ = (id) => document.getElementById(id);
 const number = (n) => n.toLocaleString("en-US");
 const niceDay = (day) => new Date(day + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+const duration = (s) => (s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${Math.floor(s / 3600)}h ${Math.round(s % 3600 / 60)}m`);
+const average = (seconds, visits) => (visits ? duration(Math.round(seconds / visits)) : "–");
 let data;
 
 function make(tag, props = {}, ...children) {
@@ -27,10 +29,10 @@ function draw() {
   const on = new Map(rows.map((r) => [r.day + r.name, r.n])), at = (day, name) => on.get(day + name) ?? 0;
 
   const visits = total("visit");
-  $("tiles").replaceChildren(...[["Real people", "person"], ["Visits", "visit"], ["Accounts", "accounts"], ["Wrote posts", "wrote"], ["Opened a site to post", "sent"], ["Signed up", "signup"]].map(([title, name]) => {
+  $("tiles").replaceChildren(...[["Real people", "person"], ["Visits", "visit"], ["Time on site", "time"], ["Accounts", "accounts"], ["Wrote posts", "wrote"], ["Opened a site to post", "sent"], ["Signed up", "signup"]].map(([title, name]) => {
     const n = name === "accounts" ? data.accounts.total : total(name), percent = visits ? `${n && n / visits < .01 ? "Under 1" : Math.round(n / visits * 100)}% of visits` : "";
-    const note = { person: "each counted once a day", visit: `${number(total("real"))} looked real`, accounts: "right now, without yours" }[name] ?? percent;
-    return make("div", { className: "panel" }, make("p", { className: "soft", textContent: title }), make("p", { className: "big", textContent: number(n) }),
+    const note = { person: "each counted once a day", visit: `${number(total("real"))} looked real`, time: "average per real visit", accounts: "right now, without yours" }[name] ?? percent;
+    return make("div", { className: "panel" }, make("p", { className: "soft", textContent: title }), make("p", { className: "big", textContent: name === "time" ? average(total("seconds"), total("timed")) : number(n) }),
       make("p", { className: "soft", textContent: note }));
   }));
 
@@ -48,7 +50,7 @@ function draw() {
   $("firstDay").textContent = niceDay(days[0]);
   $("lastDay").textContent = "Today";
   $("table").replaceChildren(...days.toReversed().map((day) => make("tr", {}, make("th", { scope: "row", textContent: niceDay(day) }),
-    ...["person", "visit", "wrote", "sent", "signup"].map((name) => make("td", { textContent: number(at(day, name)) })))));
+    ...["person", "visit", "time", "wrote", "sent", "signup"].map((name) => make("td", { textContent: name === "time" ? average(at(day, "seconds"), at(day, "timed")) : number(at(day, name)) })))));
 
   const list = (id, start, empty) => {
     const found = [...new Set(rows.filter((r) => r.name.startsWith(start)).map((r) => r.name))].map((name) => [name.slice(start.length), total(name)]).sort((a, b) => b[1] - a[1]);

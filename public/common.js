@@ -51,6 +51,31 @@ function countOnce(what, extra) {
   if (counted) signs.forEach((sign) => addEventListener(sign, real, { passive: true }));
 }
 
+// Adds up how long someone uses the site: only while it's on screen, and not after a minute of doing nothing.
+// Sent when they leave or switch tabs, and only for visits counted as real.
+{
+  let used = 0, last = Date.now(), active = last;
+  const tick = () => {
+    const now = Date.now();
+    if (!document.hidden && now - active < 60e3) used += Math.min(now - last, 2000);
+    last = now;
+  };
+  for (const sign of ["pointermove", "pointerdown", "keydown", "wheel", "touchstart"]) addEventListener(sign, (e) => { if (e.isTrusted) active = Date.now(); }, { passive: true });
+  setInterval(tick, 1000);
+  const send = () => {
+    try {
+      const seconds = Math.round(used / 1000);
+      if (!seconds || !sessionStorage.getItem("counted-real")) return;
+      used = 0;
+      const first = !sessionStorage.getItem("counted-time");
+      sessionStorage.setItem("counted-time", "1");
+      count("time", { seconds, first });
+    } catch {}
+  };
+  document.addEventListener("visibilitychange", () => { if (document.hidden) send(); else last = active = Date.now(); });
+  addEventListener("pagehide", send);
+}
+
 function menuLink(href, text) {
   const a = document.createElement("a");
   a.href = href;

@@ -302,4 +302,3 @@ button.link, footer button { background:none; border:0; color:inherit; }
 #addOther { margin-left:auto; text-align:right; } #addOther:not([hidden]) + #resetLayout { margin-left:0; }
 .extension { border-top:1px solid var(--rule); margin-top:14px; padding-top:12px; overflow-wrap:anywhere; } .alone .extension { border:0; margin:0; padding:0; }
 #accountTable { margin-top:12px; } .panel h3 + .statrows { margin:10px 0 18px; }
-@media (min-width:701px) { #tiles { grid-template-columns:repeat(3, 1fr); } }
