@@ -22,12 +22,17 @@
   <div id="page" hidden>
     <p id="signedOut" class="notice" hidden>This is only saved in this browser. <a href="/signup">Create a free account</a> to keep it.</p>
     <div class="bar">
-      <h1>Analytics</h1>
+      <h1 id="viewTitle">Dashboard</h1>
       <button type="button" class="link" id="resetLayout" hidden>Reset layout</button>
-      <select id="filter" aria-label="Which startup" hidden></select>
+      <select id="filter" aria-label="Dashboard or one startup" hidden></select>
     </div>
     <p id="moved" class="hiddentext" role="status"></p>
     <div id="widgets">
+      <section class="panel" id="every" data-widget="startups" data-name="Your startups" hidden>
+        <h2>Your startups</h2>
+        <p class="soft">Click one to see its posts and numbers.</p>
+        <div id="everyList" class="every"></div>
+      </section>
     <section class="panel pastelink" id="linkPanel" data-widget="link" data-name="Paste a link">
       <label for="pasteLink">Paste a post's link</label>
       <input id="pasteLink" autocomplete="off" inputmode="url" placeholder="X, LinkedIn or Reddit link">
@@ -51,7 +56,7 @@
         <p class="soft" id="insight"></p>
         <div id="chart"></div>
       </section>
-    <section class="panel" data-widget="posts" data-name="Your posts">
+    <section class="panel" id="postsPanel" data-widget="posts" data-name="Your posts">
       <div class="charthead"><h2>Your posts</h2><button type="button" id="openPosts" hidden>Open all posts</button></div>
       <p class="soft" id="openNote" role="status"></p>
       <p class="soft" id="help"></p>

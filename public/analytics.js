@@ -2,7 +2,7 @@ const $ = (id) => document.getElementById(id);
 const MEASURES = { views: "Views", likes: "Likes", replies: "Replies" };
 const number = (n) => n.toLocaleString("en-US", { maximumFractionDigits: 1 });
 const plural = (n, word) => `${number(n)} ${word}${n === 1 ? "" : "s"}`;
-let posts = [];
+let posts = [], startupNames = []; // the names of their saved startups, even ones without posts
 
 function make(tag, props = {}, ...children) {
   const el = Object.assign(document.createElement(tag), props);
@@ -20,7 +20,7 @@ function readNumber(text) {
   return n;
 }
 
-const shown = () => posts.filter((p) => !$("filter").value || p.startup === $("filter").value);
+const shown = () => { const name = viewing(); return name === null ? posts : posts.filter((p) => p.startup === name); };
 const sorted = () => shown().sort((a, b) => b.date.localeCompare(a.date) || a.site.localeCompare(b.site) || a.id.localeCompare(b.id));
 const filled = (list, key) => list.filter((p) => p[key] !== null);
 const total = (list, key) => filled(list, key).reduce((sum, p) => sum + p[key], 0);
@@ -54,6 +54,46 @@ function drawResults() {
   $("insight").textContent = ranked.length < 2 ? `Fill in ${name} for posts on two sites to compare them.`
     : ranked[0].average === ranked[1].average ? `${ranked[0].title} and ${ranked[1].title} are tied.${few}`
     : `${ranked[0].title} gets you the most ${name}.${few}`;
+}
+
+// ---------- Two views: the dashboard with every startup, or one startup on its own ----------
+// The one being viewed is in the address after #, so Back and refresh work.
+const NO_NAME = "No startup name";
+const allNames = () => [...new Set([...startupNames, ...posts.map((p) => p.startup)])].sort((a, b) => !a - !b || a.localeCompare(b));
+// The startup being viewed: its name, or null on the dashboard. Posts without a startup have an empty name.
+function viewing() {
+  if (!location.hash.startsWith("#startup=")) return null;
+  try { const name = decodeURIComponent(location.hash.slice(9)); return allNames().includes(name) ? name : null; } catch { return null; }
+}
+const view = (name) => { location.hash = name === null ? "dashboard" : "startup=" + encodeURIComponent(name); };
+
+function showView() {
+  const name = viewing(), one = name !== null, some = allNames().length > 0;
+  $("viewTitle").textContent = one ? name || NO_NAME : "Dashboard";
+  $("every").hidden = one || !some;
+  $("linkPanel").hidden = !one || !shown().length;
+  $("postsPanel").hidden = !one && some; // with nothing to show yet, the dashboard explains how to start
+  $("embedBox").hidden = one;
+  for (const panel of document.querySelectorAll("#widgets > .embed")) panel.hidden = one;
+}
+
+// One card per startup, the most seen first.
+function drawEvery() {
+  const cards = allNames().map((name) => ({ name, list: posts.filter((p) => p.startup === name) }))
+    .sort((a, b) => total(b.list, "views") - total(a.list, "views") || b.list.length - a.list.length);
+  $("everyList").replaceChildren(...cards.map(({ name, list }) => {
+    const open = make("button", { type: "button", className: "link", textContent: name || NO_NAME });
+    open.onclick = () => view(name);
+    const best = Object.entries(SITES).map(([site, label]) => {
+      const some = filled(list.filter((p) => p.site === site), "views");
+      return { label, average: some.length ? total(some, "views") / some.length : 0 };
+    }).sort((a, b) => b.average - a.average)[0];
+    const note = !list.length ? "No posts yet." : best.average ? `Best on ${best.label}: ${plural(Math.round(best.average), "view")} per post.` : "Fill in views to see its best site.";
+    return make("article", { className: "startup" }, open,
+      make("dl", {}, ...[["Posts", list.length], ...Object.entries(MEASURES).map(([key, label]) => [label, filled(list, key).length ? total(list, key) : null])]
+        .map(([label, n]) => make("div", {}, make("dt", { textContent: label }), make("dd", { textContent: n === null ? "–" : number(n) })))),
+      make("p", { className: "soft", textContent: note }));
+  }));
 }
 
 async function attempt(job) {
@@ -142,22 +182,24 @@ function postRow(post) {
 }
 
 function draw() {
-  const names = [...new Set(posts.map((p) => p.startup).filter(Boolean))].sort(), picked = $("filter").value;
-  $("filter").replaceChildren(new Option("All startups", ""), ...names.map((n) => new Option(n, n)));
-  $("filter").value = names.includes(picked) ? picked : "";
-  $("filter").hidden = names.length < 2;
+  // The first choice is the dashboard, then one for each startup, in the same order as names.
+  const names = allNames(), name = viewing();
+  $("filter").replaceChildren(new Option("Dashboard", ""), ...names.map((n, i) => new Option(n || NO_NAME, i)));
+  $("filter").value = name === null ? "" : names.indexOf(name);
+  $("filter").hidden = !names.length;
   const list = sorted();
   $("openPosts").hidden = !list.length;
   $("openPosts").textContent = list.length > MOST_TABS ? `Open newest ${MOST_TABS}` : "Open all posts";
-  $("linkPanel").hidden = !posts.length;
-  $("help").textContent = posts.length
+  showView();
+  drawEvery();
+  $("help").textContent = list.length
     ? "Copy the numbers from each site. Delete any you didn't end up posting."
     : "Nothing here yet. When you send a post from the Posts tab, it shows up here.";
   $("list").replaceChildren(...list.map(postRow));
   drawResults();
 }
 
-setUpLinkBox(() => draw());
+setUpLinkBox(() => draw(), viewing);
 // Leaves the list alone while they're in the middle of typing in it.
 whenBack(() => { if (!$("list").contains(document.activeElement)) draw(); });
 
@@ -176,15 +218,15 @@ $("autoLink").onchange = async () => {
   addCopiedLink(draw).catch(() => {});
 };
 mayReadCopied().then((allowed) => { $("autoLink").checked = allowed && autoLinkOn(); autoHelp(); });
-$("filter").onchange = draw;
+$("filter").onchange = () => view($("filter").value === "" ? null : allNames()[$("filter").value]);
+addEventListener("hashchange", () => { $("openNote").textContent = ""; $("pasteNote").textContent = "It finds the right post by itself."; draw(); scrollTo(0, 0); });
 $("measure").onchange = drawResults;
 $("addSite").replaceChildren(...Object.entries(SITES).map(([id, title]) => new Option(title, id)));
 $("addDate").value = $("addDate").max = today();
 $("add").onsubmit = (e) => {
   e.preventDefault();
   attempt(async () => {
-    const names = [...new Set(posts.map((p) => p.startup).filter(Boolean))];
-    const post = newPost($("filter").value || (names.length === 1 ? names[0] : ""), $("addSite").value, $("addText").value, $("addDate").value);
+    const post = newPost(viewing() ?? "", $("addSite").value, $("addText").value, $("addDate").value);
     if (!post.text) return;
     await savePost(post);
     $("addText").value = "";
@@ -192,8 +234,12 @@ $("add").onsubmit = (e) => {
   });
 };
 
-postsReady.then(({ user, list }) => {
+Promise.all([postsReady, session]).then(([{ user, list }, me]) => {
   posts = list;
+  let local = null; // signed out, their startup is only in this browser
+  try { local = user ? null : JSON.parse(localStorage.getItem("post-my-startup")); } catch {}
+  const saved = [...me.startups.map((s) => s.data), ...(local ? [local] : [])];
+  startupNames = saved.map((data) => (data.name ?? "").trim().replace(/[.,\s]+$/, "")).filter(Boolean);
   $("signedOut").hidden = Boolean(user);
   $("page").hidden = false;
   draw();

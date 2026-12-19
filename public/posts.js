@@ -74,12 +74,12 @@ function readPostLink(text) {
 
 // Adds the link to the newest post on that site that doesn't have one. Returns what to tell the person.
 let lastMatch = null;
-async function matchLink(text) {
+async function matchLink(text, startup = null) { // only among one startup's posts, if its name is given
   const link = readPostLink(text);
   if (!link) return "That isn't a link to a post. Open your post, then copy its link.";
   const { list } = await postsReady;
   if (list.some((p) => p.url === link.url)) return "You already added that link.";
-  const post = list.filter((p) => p.site === link.site && !p.url)
+  const post = list.filter((p) => p.site === link.site && !p.url && (startup === null || p.startup === startup))
     .sort((a, b) => b.date.localeCompare(a.date) || (b.at ?? 0) - (a.at ?? 0))[0];
   if (!post) return `None of your ${SITES[link.site]} posts need a link. If this is a new one, add it by hand below first.`;
   post.url = link.url;
@@ -89,13 +89,13 @@ async function matchLink(text) {
 }
 
 // The paste box on the Analytics tab. It fills in as soon as something is pasted.
-function setUpLinkBox(after = () => {}) {
+function setUpLinkBox(after = () => {}, startup = () => null) {
   const box = document.getElementById("pasteLink"), note = document.getElementById("pasteNote");
   const add = async () => {
     const text = box.value;
     if (!text.trim()) return;
     try {
-      note.textContent = await matchLink(text);
+      note.textContent = await matchLink(text, startup());
       if (/^(Added|You already)/.test(note.textContent)) box.value = "";
       after();
     } catch (err) { note.textContent = "Not saved. " + err.message; }

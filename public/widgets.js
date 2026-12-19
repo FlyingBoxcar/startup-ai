@@ -25,7 +25,9 @@ function setHalf(widget, half) {
 }
 
 function sortWidgets() {
-  const { order, half } = readLayout(), spot = (w) => { const i = order.indexOf(w.dataset.widget); return i < 0 ? order.length : i; };
+  const { order, half } = readLayout();
+  // Widgets that are new since they saved their layout: ours go where they'd normally be, added ones go last.
+  const spot = (w) => { const i = order.indexOf(w.dataset.widget), usual = FIRST.indexOf(w.dataset.widget); return i >= 0 ? i : usual >= 0 ? usual - .5 : 1000; };
   for (const widget of widgets().sort((a, b) => spot(a) - spot(b))) { if (board.lastElementChild !== widget) place(widget, null); setHalf(widget, half.includes(widget.dataset.widget)); }
 }
 

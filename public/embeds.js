@@ -135,6 +135,7 @@ $("embedForm").onsubmit = async (e) => {
     await saveEmbeds([...embeds, embed]);
     const panel = embedPanel(embed);
     addWidget(panel);
+    showView();
     $("embedValue").value = "";
     $("embedBox").open = false;
     panel.scrollIntoView({ block: "nearest" });
@@ -156,4 +157,5 @@ session.then(async ({ user }) => {
     localStorage.removeItem(LOCAL_EMBEDS);
   }
   embeds.forEach((embed) => addWidget(embedPanel(embed)));
+  postsReady.then(showView);
 }).catch((err) => console.warn("Other analytics didn't load:", err.message));
