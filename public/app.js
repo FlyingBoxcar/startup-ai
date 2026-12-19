@@ -146,7 +146,8 @@ const FIELDS = {
 };
 const fieldsFor = (ids) => Object.fromEntries(ids.map((id) => [id, FIELDS[id]]));
 const X_LIMIT = "The X post has a hard limit: X rejects anything over 280 characters, counting spaces and links. Aim for 35 words or fewer, " +
-  "which is about 200 characters. Before you answer, count it. If it's over 220 characters, cut a sentence and count again.";
+  "which is about 200 characters. If it runs longer, cut a sentence. " +
+  "Give only the post itself: never write its length, a character or word count, or a note about the rules.";
 const POST_STYLE = [
   "How to write them:",
   "- Don't just join my answers together. Work out why this matters to these people and build each post around that.",
@@ -197,6 +198,15 @@ async function withAI(working, job) {
   showAI(message);
 }
 
+// Some AIs add a note like "(198 characters)" or "Counted: 35 words" to the end of a post. This takes it off.
+const LENGTH_NOTE = (() => {
+  const size = String.raw`\d+\s*(?:\/\s*280\b|(?:char(?:acter)?|word)s?\b)`, label = String.raw`(?:char(?:acter)?|word)s?\s*(?:count|length)?\s*:\s*~?\d+`;
+  return new RegExp(String.raw`\s*(?:[(\[][^()\[\]\n]*(?:\bcounted\b|${size}|${label})[^()\[\]\n]*[)\]]` + // in brackets
+    String.raw`|\n[ \t*_-]*(?:(?:about|approx\.?|total|length|count(?:ed)?)?\W*${size}|${label}|counted\b)[^\n]*` + // on its own line
+    String.raw`|\s\*{0,2}count(?:ed)?:?\s*(?:at\s+)?~?${size}[^\n]*)[\s*_.]*$`, "i"); // after the last sentence
+})();
+const withoutNote = (text) => text.replace(LENGTH_NOTE, "").trim() || text;
+
 // AIs are bad at counting, so check the X post here. Ask once for a shorter one, then cut sentences if needed.
 async function fitX(text) {
   if (xLength(text) <= 280) return text;
@@ -221,6 +231,7 @@ async function fillWithAI(ids, request) {
   const last = Object.fromEntries(ids.map((id) => [id, $(id).value]));
   typedIn = new Set();
   const fill = (id, text) => {
+    if (POSTS.includes(id)) text = withoutNote(text);
     if ($(id).value !== last[id]) typedIn.add(id);
     if (typedIn.has(id)) return;
     replaced[id] ??= last[id];
