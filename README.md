@@ -18,6 +18,25 @@ No account needed.
 
 You can also ask Claude to poke holes in your idea, find your competitors, or help you get your first 10 users.
 
+## Run it from the command line
+
+You need [Git](https://git-scm.com/downloads) and [Node 24 or newer](https://nodejs.org). Paste this into your terminal:
+
+```sh
+git clone https://github.com/FlyingBoxcar/startup-ai.git
+cd startup-ai
+npm start
+```
+
+Then open http://localhost:4321. Your data stays on your computer, in a file called `data.db`.
+
+| To do this | Run this in the `startup-ai` folder |
+|---|---|
+| Start it | `npm start` |
+| Stop it | Press `Ctrl+C` |
+| Get the newest version | `git pull`, then `npm start` |
+| Use another port (Mac and Linux) | `PORT=5000 npm start` |
+
 ## Who it's for
 
 People building something on their own who'd rather work on it than stare at an empty post box.
