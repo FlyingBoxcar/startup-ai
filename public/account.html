@@ -21,6 +21,10 @@
       <label for="email">Email</label>
       <input id="email" type="email" maxlength="200" required autocomplete="email">
     </div>
+    <div id="codeRow" hidden>
+      <label for="code">Recovery code</label>
+      <input id="code" maxlength="60" required disabled autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX">
+    </div>
     <div id="passwordRow">
       <label for="password" id="passwordLabel">Password</label>
       <input id="password" type="password" maxlength="200" required>
@@ -31,7 +35,18 @@
     <button id="submit"></button>
     <p class="soft" id="privacyNote" hidden>See <a href="/privacy">what we save and why</a>.</p>
   </form>
-  <p class="switch" id="forgotRow" hidden><a href="/forgot">Forgot your password?</a></p>
+  <section id="saveCode" class="savecode" hidden>
+    <h1 tabindex="-1" id="saveTitle">Save your recovery code</h1>
+    <p>If you forget your password, this code is the only way back in. We can't look it up for you.</p>
+    <p class="codetext" id="codeText"></p>
+    <div class="actions">
+      <button type="button" class="plain" id="copyCode">Copy</button>
+      <button type="button" class="plain" id="downloadCode">Download</button>
+    </div>
+    <label class="switchrow"><input type="checkbox" id="saved"> I saved it somewhere safe</label>
+    <button type="button" id="goOn" disabled>Continue</button>
+  </section>
+  <p class="switch" id="forgotRow" hidden><a href="/recover">Forgot your password?</a></p>
   <p class="switch"><span id="switchText"></span> <a id="switchLink"></a></p>
 </main>
 </body>

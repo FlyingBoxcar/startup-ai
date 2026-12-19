@@ -813,7 +813,7 @@ session.then((me) => {
   user = me.user;
   startups = me.startups;
   $("signedOut").hidden = Boolean(user);
-  $("deleteAccount").hidden = !user;
+  $("deleteAccount").hidden = $("recoveryLink").hidden = !user;
   if (user && local && [...INFO, ...DRAFTS].some((id) => local[id]?.trim())) {
     // They wrote something before signing in: move it into the account.
     show({ id: null, data: local });

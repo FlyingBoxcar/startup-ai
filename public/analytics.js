@@ -21,6 +21,7 @@ function readNumber(text) {
 }
 
 const shown = () => posts.filter((p) => !$("filter").value || p.startup === $("filter").value);
+const sorted = () => shown().sort((a, b) => b.date.localeCompare(a.date) || a.site.localeCompare(b.site) || a.id.localeCompare(b.id));
 const filled = (list, key) => list.filter((p) => p[key] !== null);
 const total = (list, key) => filled(list, key).reduce((sum, p) => sum + p[key], 0);
 
@@ -66,6 +67,23 @@ function findPost(post) {
     : post.site === "linkedin" ? `https://www.linkedin.com/search/results/content/?keywords=${q(words)}&postedBy=${q('["me"]')}&sortBy=${q('"date_posted"')}` // only their own posts
     : `https://www.reddit.com/search/?q=${q(words)}&sort=new`;
 }
+
+// Opens every post in the list, newest first. Without its link, a post opens as a search, same as clicking it.
+const MOST_TABS = 10;
+$("openPosts").onclick = () => {
+  const list = sorted(), opening = list.slice(0, MOST_TABS);
+  const blocked = opening.filter((post) => {
+    const tab = window.open("", "_blank");
+    if (!tab) return true;
+    tab.opener = null;
+    tab.location.href = post.url || findPost(post);
+  }).length;
+  const opened = opening.length - blocked, searches = opening.filter((p) => !p.url).length;
+  $("openNote").textContent = blocked
+    ? `Your browser opened ${opened} of ${opening.length}. Allow pop-ups for this site (in Chrome, click the icon left of the web address, then Site settings), then try again.`
+    : [list.length > MOST_TABS ? `Opened your newest ${MOST_TABS} of ${list.length}.` : `Opened ${plural(opened, "post")}.`,
+      searches ? `${searches} ${searches === 1 ? "has" : "have"} no link yet, so ${searches === 1 ? "it" : "they"} opened as a search.` : ""].filter(Boolean).join(" ");
+};
 
 function postRow(post) {
   const name = `${SITES[post.site]} post, ${post.text}`;
@@ -128,7 +146,9 @@ function draw() {
   $("filter").replaceChildren(new Option("All startups", ""), ...names.map((n) => new Option(n, n)));
   $("filter").value = names.includes(picked) ? picked : "";
   $("filter").hidden = names.length < 2;
-  const list = shown().sort((a, b) => b.date.localeCompare(a.date) || a.site.localeCompare(b.site) || a.id.localeCompare(b.id));
+  const list = sorted();
+  $("openPosts").hidden = !list.length;
+  $("openPosts").textContent = list.length > MOST_TABS ? `Open newest ${MOST_TABS}` : "Open all posts";
   $("linkPanel").hidden = !posts.length;
   $("help").textContent = posts.length
     ? "Copy the numbers from each site. Delete any you didn't end up posting."

@@ -38,6 +38,7 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS embeds (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, data TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS stats (day TEXT NOT NULL, name TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, name));
 `);
+if (!db.prepare("PRAGMA table_info(users)").all().some((c) => c.name === "recovery")) db.exec("ALTER TABLE users ADD COLUMN recovery TEXT");
 const run = (sql, ...args) => db.prepare(sql).run(...args);
 const one = (sql, ...args) => db.prepare(sql).get(...args);
 const all = (sql, ...args) => db.prepare(sql).all(...args);
@@ -56,6 +57,11 @@ async function checkPassword(password, stored) {
 }
 const NOBODY = await hashPassword(randomUUID()); // so a wrong email takes as long as a wrong password
 
+// A recovery code lets someone pick a new password without email. It's long and random, so a plain hash is enough.
+const CODE_LETTERS = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"; // none that look alike
+const newCode = () => Array.from(randomBytes(20), (b) => CODE_LETTERS[b % 32]).join("").match(/.{4}/g).join("-");
+const hashCode = (code) => sha("recovery " + String(code ?? "").toUpperCase().replace(/[^0-9A-Z]/g, "").replace(/O/g, "0").replace(/[IL]/g, "1"));
+
 const cookie = (value, seconds) =>
   `session=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${seconds}${HTTPS ? "; Secure" : ""}`;
 
@@ -68,7 +74,7 @@ function startSession(res, userId) {
 const tokenOf = (req) => /(?:^|;\s*)session=([\w-]+)/.exec(req.headers.cookie ?? "")?.[1];
 function userOf(req) {
   const token = tokenOf(req);
-  return token && one(`SELECT users.id, users.email FROM sessions JOIN users ON users.id = user_id
+  return token && one(`SELECT users.id, users.email, users.recovery IS NOT NULL AS recovery FROM sessions JOIN users ON users.id = user_id
     WHERE token = ? AND expires > ?`, sha(token), Date.now());
 }
 
@@ -183,7 +189,8 @@ const signedIn = (user) => { if (!user) throw fail(401, "Log in first."); return
 
 const routes = {
   "GET /api/me": ({ user }) => ({
-    user: user ? { email: user.email, owner: isOwner(user) } : null,
+    user: user ? { email: user.email, owner: isOwner(user), recovery: user.recovery } : null,
+    mail: Boolean(RESEND_API_KEY && MAIL_FROM),
     startups: user ? all("SELECT id, data FROM startups WHERE user_id = ? ORDER BY updated DESC", user.id)
       .map((s) => ({ id: s.id, data: JSON.parse(s.data) })) : [],
   }),
@@ -191,12 +198,12 @@ const routes = {
     const { email, password } = credentials(input);
     if (password.length < 8) throw fail(400, "Use at least 8 characters for your password.");
     limit("signup " + ipOf(req), 20);
-    const id = randomUUID(), hash = await hashPassword(password);
-    const added = run("INSERT INTO users VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING", id, email, hash, Date.now());
+    const id = randomUUID(), hash = await hashPassword(password), code = newCode();
+    const added = run("INSERT INTO users (id, email, password, created, recovery) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING", id, email, hash, Date.now(), hashCode(code));
     if (!added.changes) throw fail(409, "That email already has an account. Log in instead.");
     startSession(res, id);
     if (!isOwner({ email })) count("signup");
-    return {};
+    return { code };
   },
   "POST /api/count": ({ req, user, input }) => {
     if (!EVENTS.includes(input.what)) throw fail(400, "Bad request.");
@@ -222,6 +229,28 @@ const routes = {
     tries.delete("login " + email);
     startSession(res, found.id);
     return {};
+  },
+  // Makes a new code and cancels the old one. Asks for the password, so someone at an unlocked computer can't take one.
+  "POST /api/recovery": async ({ user, input }) => {
+    limit("recovery " + signedIn(user).id, 10);
+    const { password } = one("SELECT password FROM users WHERE id = ?", user.id), code = newCode();
+    if (!(await checkPassword(String(input.password ?? "").slice(0, 200), password))) throw fail(403, "Wrong password.");
+    run("UPDATE users SET recovery = ? WHERE id = ?", hashCode(code), user.id);
+    return { code };
+  },
+  "POST /api/recover": async ({ req, res, input }) => {
+    const { email, password } = credentials(input);
+    if (password.length < 8) throw fail(400, "Use at least 8 characters for your password.");
+    limit("recover from " + ipOf(req), 20);
+    limit("recover " + email, 10);
+    const hash = await hashPassword(password), code = newCode(); // a code works once, so they get a new one
+    const found = one("UPDATE users SET password = ?, recovery = ? WHERE email = ? AND recovery = ? RETURNING id", hash, hashCode(code), email, hashCode(input.code));
+    if (!found) throw fail(400, "That email and recovery code don't match.");
+    run("DELETE FROM sessions WHERE user_id = ?", found.id); // logs out every device
+    run("DELETE FROM resets WHERE user_id = ?", found.id);
+    tries.delete("login " + email);
+    startSession(res, found.id);
+    return { code };
   },
   "POST /api/forgot": ({ req, input }) => {
     const { email } = credentials(input);
@@ -308,7 +337,7 @@ const HTML = "text/html; charset=utf-8", JS = "text/javascript; charset=utf-8";
 const pages = {
   "/": ["index.html", HTML], "/app": ["app.html", HTML], "/profile": ["app.html", HTML], "/analytics": ["analytics.html", HTML],
   "/login": ["account.html", HTML], "/signup": ["account.html", HTML],
-  "/forgot": ["account.html", HTML], "/reset": ["account.html", HTML], "/privacy": ["privacy.html", HTML], "/stats": ["stats.html", HTML],
+  "/forgot": ["account.html", HTML], "/reset": ["account.html", HTML], "/recover": ["account.html", HTML], "/recovery": ["account.html", HTML], "/privacy": ["privacy.html", HTML], "/stats": ["stats.html", HTML],
   "/style.css": ["style.css", "text/css; charset=utf-8"],
   "/common.js": ["common.js", JS], "/app.js": ["app.js", JS], "/ai.js": ["ai.js", JS], "/account.js": ["account.js", JS],
   "/posts.js": ["posts.js", JS], "/analytics.js": ["analytics.js", JS], "/stats.js": ["stats.js", JS], "/embeds.js": ["embeds.js", JS], "/widgets.js": ["widgets.js", JS],
@@ -347,7 +376,8 @@ const server = createServer(async (req, res) => {
     if (req.method === "GET" && Object.hasOwn(pages, path)) {
       const [file, type] = pages[path];
       let content = await readFile(here("public/" + file));
-      if (path === "/privacy") content = content.toString().replace("{{contact}}", () => escapeHtml(CONTACT_EMAIL || "(contact email not set yet)"));
+      if (path === "/privacy") content = content.toString().replace("{{contact}}", () => (CONTACT_EMAIL ? `Email ${escapeHtml(CONTACT_EMAIL)}.`
+        : `<a href="https://github.com/FlyingBoxcar/startup-ai/issues">Ask on GitHub</a>. Anyone can read what's posted there, so leave out private info.`));
       res.writeHead(200, { "Content-Type": type });
       return res.end(content);
     }

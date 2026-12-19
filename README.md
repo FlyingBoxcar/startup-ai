@@ -2,7 +2,7 @@
 
 **Get your startup in front of the right people.** Tell it what you're building, and it gives you posts for X, LinkedIn and Reddit, ready to send.
 
-### [Try it free](https://web-production-4a84affe.up.railway.app/?ref=github)
+### [Try it free](https://getstartupai.up.railway.app/?ref=github)
 
 No account needed.
 
@@ -49,7 +49,7 @@ People building something on their own who'd rather work on it than stare at an 
 
 **Do I need to pay for AI?** No. The templates work without AI, and you can link an OpenRouter account to use free AI models. Claude is there as a paid choice, billed to your own account.
 
-**What do you save?** Without an account, your work stays in your browser. The [privacy page](https://web-production-4a84affe.up.railway.app/privacy) covers the rest.
+**What do you save?** Without an account, your work stays in your browser. The [privacy page](https://getstartupai.up.railway.app/privacy) covers the rest.
 
 ## Tell me what's broken
 

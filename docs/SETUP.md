@@ -41,11 +41,15 @@ The daily backups sit on the same disk as the database. Turn on the host's own d
 
 Run one copy of the app at a time: the database is a file, and the limits on password tries are kept in memory.
 
-Not done: checking that a new account's email really belongs to that person. Password reset still only goes to the email's owner.
+Not done: checking that a new account's email really belongs to that person. 
+
+## Forgotten passwords
+
+Everyone gets a recovery code at sign up (`/api/recover` uses it, `/recovery` makes a new one). Only its hash is saved. Reset links by email are built too, but stay off until `RESEND_API_KEY` and `MAIL_FROM` are set, which needs a domain. If you turn them on, say so in `public/privacy.html`.
 
 ## Where it's online
 
-Railway project `startup-ai`, service `web`, disk mounted at `/data`. Test address: https://web-production-4a84affe.up.railway.app
+Railway project `startup-ai`, service `web`, disk mounted at `/data`. Test address: https://getstartupai.up.railway.app
 
 Changes on this computer don't go online by themselves. To send them, run this in this folder:
 
