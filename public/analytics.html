@@ -8,6 +8,8 @@
 <script src="/common.js" defer></script>
 <script src="/posts.js" defer></script>
 <script src="/analytics.js" defer></script>
+<script src="/widgets.js" defer></script>
+<script src="/embeds.js" defer></script>
 </head>
 <body>
 <header>
@@ -21,18 +23,23 @@
     <p id="signedOut" class="notice" hidden>This is only saved in this browser. <a href="/signup">Create a free account</a> to keep it.</p>
     <div class="bar">
       <h1>Analytics</h1>
+      <button type="button" class="link" id="resetLayout" hidden>Reset layout</button>
       <select id="filter" aria-label="Which startup" hidden></select>
     </div>
-    <section class="panel pastelink" id="linkPanel">
+    <p id="moved" class="hiddentext" role="status"></p>
+    <div id="widgets">
+    <section class="panel pastelink" id="linkPanel" data-widget="link" data-name="Paste a link">
       <label for="pasteLink">Paste a post's link</label>
       <input id="pasteLink" autocomplete="off" inputmode="url" placeholder="X, LinkedIn or Reddit link">
       <p class="soft" id="pasteNote" role="status">It finds the right post by itself.</p>
       <label class="switchrow"><input type="checkbox" id="autoLink"> Add links by themselves when I copy them</label>
       <p class="soft" id="autoNote" role="status"></p>
     </section>
-    <div id="results" hidden>
-      <div class="stats" id="stats"></div>
-      <section class="panel">
+      <section class="panel" id="totals" data-widget="totals" data-name="Totals" hidden>
+        <h2>Totals</h2>
+        <div class="stats" id="stats"></div>
+      </section>
+      <section class="panel" id="compare" data-widget="chart" data-name="Average per post" hidden>
         <div class="charthead">
           <h2 id="chartTitle"></h2>
           <select id="measure" aria-label="What to compare">
@@ -44,8 +51,7 @@
         <p class="soft" id="insight"></p>
         <div id="chart"></div>
       </section>
-    </div>
-    <section class="panel">
+    <section class="panel" data-widget="posts" data-name="Your posts">
       <h2>Your posts</h2>
       <p class="soft" id="help"></p>
       <p class="error" id="problem" role="alert" hidden></p>
@@ -60,6 +66,25 @@
         </form>
       </details>
     </section>
+    </div>
+    <details class="panel addembed" id="embedBox">
+      <summary>Add other analytics (optional)</summary>
+      <form id="embedForm">
+        <label for="embedKind">What to add</label>
+        <select id="embedKind">
+          <option value="page">Another page (iframe)</option>
+          <option value="vscode">VS Code extension</option>
+          <option value="gumroad">Gumroad</option>
+        </select>
+        <div id="embedValueRow">
+          <label for="embedValue" id="embedLabel"></label>
+          <input id="embedValue" maxlength="4000" autocomplete="off">
+        </div>
+        <p class="soft" id="embedHelp"></p>
+        <p class="error" id="embedError" role="alert" hidden></p>
+        <button>Add</button>
+      </form>
+    </details>
   </div>
 </main>
 </body>

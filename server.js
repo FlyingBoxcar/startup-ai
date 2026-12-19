@@ -35,6 +35,7 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS posts (
     user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, id TEXT NOT NULL,
     data TEXT NOT NULL, PRIMARY KEY (user_id, id));
+  CREATE TABLE IF NOT EXISTS embeds (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, data TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS stats (day TEXT NOT NULL, name TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, name));
 `);
 const run = (sql, ...args) => db.prepare(sql).run(...args);
@@ -161,6 +162,17 @@ function cleanPost(b) {
   for (const k of ["views", "likes", "replies"]) data[k] = Number.isInteger(b[k]) && b[k] >= 0 && b[k] <= 1e9 ? b[k] : null;
   return JSON.stringify(data);
 }
+// The other dashboards someone added to their Analytics tab.
+function cleanEmbeds(list) {
+  if (!Array.isArray(list) || list.length > 12) throw fail(400, "You can add up to 12.");
+  return JSON.stringify(list.map((e) => {
+    const text = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+    const good = e && (e.kind === "gumroad" || (e.kind === "vscode" && /^[\w-]{1,100}\.[\w.-]{1,100}$/.test(e.value))
+      || (e.kind === "page" && typeof e.value === "string" && e.value.length <= 2000 && URL.parse(e.value)?.protocol === "https:"));
+    if (!good) throw fail(400, "Bad request.");
+    return { id: text(e.id, 64), kind: e.kind, value: e.kind === "gumroad" ? "" : e.value, title: text(e.title, 60) };
+  }));
+}
 function credentials(b) {
   const email = String(b.email ?? "").trim().toLowerCase(), password = String(b.password ?? "");
   if (email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw fail(400, "Enter a real email address.");
@@ -279,6 +291,13 @@ const routes = {
     run("INSERT INTO posts VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET data = excluded.data", user.id, id, data);
     return {};
   },
+  "GET /api/embeds": ({ user }) => ({
+    list: JSON.parse(one("SELECT data FROM embeds WHERE user_id = ?", signedIn(user).id)?.data ?? "[]"),
+  }),
+  "PUT /api/embeds": ({ user, input }) => {
+    run("INSERT INTO embeds VALUES (?, ?) ON CONFLICT DO UPDATE SET data = excluded.data", signedIn(user).id, cleanEmbeds(input.list));
+    return {};
+  },
   "DELETE /api/posts/:id": ({ user, id }) => {
     run("DELETE FROM posts WHERE id = ? AND user_id = ?", id, signedIn(user).id);
     return {};
@@ -292,7 +311,7 @@ const pages = {
   "/forgot": ["account.html", HTML], "/reset": ["account.html", HTML], "/privacy": ["privacy.html", HTML], "/stats": ["stats.html", HTML],
   "/style.css": ["style.css", "text/css; charset=utf-8"],
   "/common.js": ["common.js", JS], "/app.js": ["app.js", JS], "/ai.js": ["ai.js", JS], "/account.js": ["account.js", JS],
-  "/posts.js": ["posts.js", JS], "/analytics.js": ["analytics.js", JS], "/stats.js": ["stats.js", JS],
+  "/posts.js": ["posts.js", JS], "/analytics.js": ["analytics.js", JS], "/stats.js": ["stats.js", JS], "/embeds.js": ["embeds.js", JS], "/widgets.js": ["widgets.js", JS],
 };
 
 async function readInput(req) {
@@ -316,7 +335,7 @@ const escapeHtml = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const server = createServer(async (req, res) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "same-origin");
-  res.setHeader("Content-Security-Policy", "default-src 'self'; connect-src 'self' https://openrouter.ai; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+  res.setHeader("Content-Security-Policy", "default-src 'self'; connect-src 'self' https://openrouter.ai https://marketplace.visualstudio.com https://open-vsx.org; frame-src https:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
   res.setHeader("Cache-Control", "no-store");
   if (HTTPS) res.setHeader("Strict-Transport-Security", "max-age=31536000");
   const send = (status, data) => {

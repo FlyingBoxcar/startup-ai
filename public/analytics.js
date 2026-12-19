@@ -26,7 +26,7 @@ const total = (list, key) => filled(list, key).reduce((sum, p) => sum + p[key], 
 
 function drawResults() {
   const list = shown(), key = $("measure").value, name = MEASURES[key].toLowerCase();
-  $("results").hidden = !Object.keys(MEASURES).some((k) => filled(list, k).length);
+  $("totals").hidden = $("compare").hidden = !Object.keys(MEASURES).some((k) => filled(list, k).length);
   $("stats").replaceChildren(...[["Posts", list.length], ...Object.entries(MEASURES).map(([k, title]) =>
     [title, filled(list, k).length ? total(list, k) : null])].map(([title, n]) =>
     make("div", { className: "panel" }, make("p", { className: "soft", textContent: title }),

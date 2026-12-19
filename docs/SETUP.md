@@ -14,7 +14,7 @@ Open http://localhost:4321. Press Ctrl+C in Terminal to stop. Needs Node 24 or n
 
 - `public/index.html`: main page
 - `public/app.html`, `public/app.js`: the Posts and Profile tabs (Profile has the startup info, ICP and offer). Post wording is in `writePosts`.
-- `public/analytics.html`, `public/analytics.js`, `public/posts.js`: the Analytics tab. People type in their own numbers.
+- `public/analytics.html`, `public/analytics.js`, `public/posts.js`: the Analytics tab. People type in their own numbers. `public/embeds.js` adds the optional VS Code, Gumroad and iframe panels, and `public/widgets.js` makes the sections draggable.
 - `public/account.html`, `public/account.js`: log in, sign up and password reset
 - `public/privacy.html`: what the app saves. Keep it true when the app changes.
 - `public/stats.html`, `public/stats.js`: private totals at `/stats`, for the account in `OWNER_EMAIL`. Add `?ref=name` to a link you share to see visits from it.
