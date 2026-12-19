@@ -45,7 +45,7 @@ Not done: checking that a new account's email really belongs to that person.
 
 ## Forgotten passwords
 
-Everyone gets a recovery code at sign up (`/api/recover` uses it, `/recovery` makes a new one). Only its hash is saved. Reset links by email are built too, but stay off until `RESEND_API_KEY` and `MAIL_FROM` are set, which needs a domain. If you turn them on, say so in `public/privacy.html`.
+People can make a recovery code at `/recovery`, linked at the top until they have one. `/recover` uses it. Only its hash is saved. Reset links by email are built too, but stay off until `RESEND_API_KEY` and `MAIL_FROM` are set, which needs a domain. If you turn them on, say so in `public/privacy.html`.
 
 ## Where it's online
 

@@ -198,12 +198,12 @@ const routes = {
     const { email, password } = credentials(input);
     if (password.length < 8) throw fail(400, "Use at least 8 characters for your password.");
     limit("signup " + ipOf(req), 20);
-    const id = randomUUID(), hash = await hashPassword(password), code = newCode();
-    const added = run("INSERT INTO users (id, email, password, created, recovery) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING", id, email, hash, Date.now(), hashCode(code));
+    const id = randomUUID(), hash = await hashPassword(password);
+    const added = run("INSERT INTO users (id, email, password, created) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING", id, email, hash, Date.now());
     if (!added.changes) throw fail(409, "That email already has an account. Log in instead.");
     startSession(res, id);
     if (!isOwner({ email })) count("signup");
-    return { code };
+    return {};
   },
   "POST /api/count": ({ req, user, input }) => {
     if (!EVENTS.includes(input.what)) throw fail(400, "Bad request.");

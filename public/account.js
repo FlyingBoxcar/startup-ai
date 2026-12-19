@@ -2,8 +2,8 @@ const get = (id) => document.getElementById(id);
 const MODES = {
   "/signup": { name: "Sign up", title: "Create your account", intro: "Free. Saves your startups and posts.", button: "Create account", fields: ["email", "password"] },
   "/login": { name: "Log in", title: "Log in", intro: "Get back to your startups and posts.", button: "Log in", fields: ["email", "password"] },
-  "/recover": { name: "Forgot password", title: "Forgot your password?", intro: "Use the recovery code you saved when you signed up. This logs you out on your other devices.", button: "Save new password", fields: ["email", "code", "password"], label: "New password" },
-  "/recovery": { name: "Recovery code", title: "Get a recovery code", intro: "It gets you back in if you forget your password. A new code cancels your old one.", button: "Show my code", fields: ["password"], label: "Your password" },
+  "/recover": { name: "Forgot password", title: "Forgot your password?", intro: "Use the recovery code you saved from your account. This logs you out on your other devices.", button: "Save new password", fields: ["email", "code", "password"], label: "New password" },
+  "/recovery": { name: "Recovery code", title: "Get a recovery code", intro: "Optional. It gets you back in if you forget your password. A new code cancels your old one.", button: "Show my code", fields: ["password"], label: "Your password" },
   // By email, only when the site is set up to send it.
   "/forgot": { name: "Forgot password", title: "Forgot your password?", intro: "Enter your email and we'll send you a link to pick a new one.", button: "Send link", fields: ["email"] },
   "/reset": { name: "New password", title: "Pick a new password", intro: "This logs you out on your other devices.", button: "Save password", fields: ["password"], label: "New password" },

@@ -48,5 +48,5 @@ session.then(({ user }) => {
     if (typeof push === "function") await push();
     try { await api("POST", "/api/logout"); localStorage.removeItem("startup-ai-key"); localStorage.removeItem("startup-ai-own-post"); sessionStorage.clear(); location.href = "/"; } catch (err) { alert(err.message); }
   };
-  nav.replaceChildren(...(user.owner ? [menuLink("/stats", "Stats")] : []), ...(user.recovery ? [] : [menuLink("/recovery", "Get recovery code")]), menuLink("/app", "My startups"), out);
+  nav.replaceChildren(...(user.owner ? [menuLink("/stats", "Stats")] : []), ...(user.recovery ? [] : [menuLink("/recovery", "Recovery code")]), menuLink("/app", "My startups"), out);
 }).catch(() => {});
