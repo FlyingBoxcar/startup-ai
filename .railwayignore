@@ -1,0 +1,6 @@
+# Never upload these to the host
+data.db*
+backups/
+old-*/
+.env
+node_modules/

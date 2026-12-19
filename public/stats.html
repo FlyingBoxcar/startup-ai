@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Stats | Startup AI</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/common.js" defer></script>
+<script src="/stats.js" defer></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="/">Startup AI</a>
+  <nav id="nav"></nav>
+</header>
+<main class="workspace">
+  <p id="problem" class="notice" role="status" hidden></p>
+  <div id="page" hidden>
+    <div class="bar">
+      <h1>Stats</h1>
+      <select id="range" aria-label="How far back">
+        <option value="7">Last 7 days</option>
+        <option value="30">Last 30 days</option>
+        <option value="90">Last 90 days</option>
+      </select>
+    </div>
+    <div class="stats" id="tiles"></div>
+    <section class="panel">
+      <h2>Visits per day</h2>
+      <p class="soft" id="dayNote" role="status"></p>
+      <div id="days" class="days"></div>
+      <div class="dayends soft"><span id="firstDay"></span><span id="lastDay"></span></div>
+      <details class="addpost">
+        <summary>See every day as a table</summary>
+        <div class="scroll"><table>
+          <thead><tr><th>Day</th><th>Visits</th><th>Wrote posts</th><th>Opened a site</th><th>Signed up</th></tr></thead>
+          <tbody id="table"></tbody>
+        </table></div>
+      </details>
+    </section>
+    <section class="panel">
+      <h2>Where visits came from</h2>
+      <div id="sources" class="rows"></div>
+      <p class="soft">Apps often hide where people came from. To be sure, add a name to links you share, like <strong id="refExample"></strong></p>
+    </section>
+    <section class="panel">
+      <h2>Posts opened by site</h2>
+      <div id="sites" class="rows"></div>
+    </section>
+    <p class="soft statsnote">A visit lasts until the tab is closed. Your own visits don't count while you're logged in as the owner. Days change at midnight UTC. We can't see if someone pressed post on the other site.</p>
+  </div>
+</main>
+</body>
+</html>

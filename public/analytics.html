@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analytics | Startup AI</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/common.js" defer></script>
+<script src="/posts.js" defer></script>
+<script src="/analytics.js" defer></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="/">Startup AI</a>
+  <nav id="nav"></nav>
+</header>
+<main class="workspace">
+  <nav class="tabs" aria-label="Pages"><a href="/profile">Profile</a><a href="/app">Posts</a><a href="/analytics" aria-current="page">Analytics</a></nav>
+  <p id="loadError" class="error" hidden>Couldn't load. Check that the app is running, then refresh.</p>
+  <div id="page" hidden>
+    <p id="signedOut" class="notice" hidden>This is only saved in this browser. <a href="/signup">Create a free account</a> to keep it.</p>
+    <div class="bar">
+      <h1>Analytics</h1>
+      <select id="filter" aria-label="Which startup" hidden></select>
+    </div>
+    <section class="panel pastelink" id="linkPanel">
+      <label for="pasteLink">Paste a post's link</label>
+      <input id="pasteLink" autocomplete="off" inputmode="url" placeholder="X, LinkedIn or Reddit link">
+      <p class="soft" id="pasteNote" role="status">It finds the right post by itself.</p>
+      <label class="switchrow"><input type="checkbox" id="autoLink"> Add links by themselves when I copy them</label>
+      <p class="soft" id="autoNote" role="status"></p>
+    </section>
+    <div id="results" hidden>
+      <div class="stats" id="stats"></div>
+      <section class="panel">
+        <div class="charthead">
+          <h2 id="chartTitle"></h2>
+          <select id="measure" aria-label="What to compare">
+            <option value="replies">Replies</option>
+            <option value="likes">Likes</option>
+            <option value="views">Views</option>
+          </select>
+        </div>
+        <p class="soft" id="insight"></p>
+        <div id="chart"></div>
+      </section>
+    </div>
+    <section class="panel">
+      <h2>Your posts</h2>
+      <p class="soft" id="help"></p>
+      <p class="error" id="problem" role="alert" hidden></p>
+      <div id="list"></div>
+      <details class="addpost">
+        <summary>Add a post by hand</summary>
+        <form id="add">
+          <div><label for="addSite">Site</label><select id="addSite"></select></div>
+          <div class="grow"><label for="addText">What it said</label><input id="addText" maxlength="200" required autocomplete="off" placeholder="first line of the post"></div>
+          <div><label for="addDate">Date</label><input id="addDate" type="date" required></div>
+          <button>Add</button>
+        </form>
+      </details>
+    </section>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,5 @@
+data.db*
+backups/
+old-*/
+node_modules/
+.env

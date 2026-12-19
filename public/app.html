@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My startups | Startup AI</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/common.js" defer></script>
+<script src="/ai.js" defer></script>
+<script src="/posts.js" defer></script>
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="/">Startup AI</a>
+  <nav id="nav"></nav>
+</header>
+<main class="workspace">
+  <nav class="tabs" aria-label="Pages"><a href="/profile">Profile</a><a href="/app" aria-current="page">Posts</a><a href="/analytics">Analytics</a></nav>
+  <p id="loadError" class="error" hidden>Couldn't load. Check that the app is running, then refresh.</p>
+  <div id="tool" hidden>
+  <p id="signedOut" class="notice" hidden>This is only saved in this browser. <a href="/signup">Create a free account</a> to keep it.</p>
+  <div id="saved" class="saved" hidden>
+    <label for="pick">Your startups</label>
+    <select id="pick"></select>
+    <button type="button" class="plain" id="new">New</button>
+    <button type="button" class="plain" id="remove">Delete</button>
+    <span id="status" class="soft" role="status"></span>
+  </div>
+  <div class="aibar" id="aiBar">
+    <p id="aiText" role="status"></p>
+    <button type="button" class="plain" id="undo" hidden>Undo</button>
+    <select id="model" aria-label="Which AI to use">
+      <option value="free">GLM (free)</option>
+      <option value="claude">Claude (paid)</option>
+    </select>
+    <button type="button" id="aiLink"></button>
+  </div>
+  <div class="columns">
+  <form id="info">
+    <h1>Your startup</h1>
+    <p class="soft">Fill this in once. Press Tab to use the gray example.</p>
+    <div class="fields">
+      <div>
+        <label for="name">Name</label>
+        <input id="name" maxlength="40" required autocomplete="off" placeholder="Foothold">
+      </div>
+      <div>
+        <label for="who">Who is it for?</label>
+        <input id="who" maxlength="60" required autocomplete="off" placeholder="college students">
+      </div>
+      <div>
+        <label for="what">What does it do?</label>
+        <input id="what" maxlength="100" required autocomplete="off" placeholder="matches students with small paid projects">
+      </div>
+      <div>
+        <label for="link">Link (optional)</label>
+        <input id="link" maxlength="200" autocomplete="off" inputmode="url" placeholder="yourstartup.com">
+      </div>
+      <p id="preview" class="soft" aria-live="polite"></p>
+      <div>
+        <label for="why">Why are you making it? (optional)</label>
+        <input id="why" maxlength="200" autocomplete="off" placeholder="I applied to 40 places and heard nothing back">
+      </div>
+        <fieldset>
+          <legend>What do you want from people?</legend>
+          <div class="kinds">
+            <label><input type="radio" name="goal" value="feedback" required checked> Feedback on my idea</label>
+            <label><input type="radio" name="goal" value="users"> People to try it</label>
+          </div>
+        </fieldset>
+    </div>
+  </form>
+
+  <section id="posts">
+    <div class="bar">
+      <h2 id="postsTitle" tabindex="-1">Your tools</h2>
+      <button type="button" class="link" id="stepBack">Undo</button>
+      <button type="button" class="link" id="stepForward">Redo</button>
+      <button type="button" class="link" id="toggleAll"></button>
+    </div>
+    <div class="widgets" id="profile" hidden>
+      <details class="widget" id="w-icp" open>
+        <summary><h3>ICP</h3></summary>
+        <div class="body">
+          <p class="soft">Your ideal customer. Your posts use this.</p>
+          <div class="rows" id="icpRows"></div>
+          <textarea id="icp" hidden></textarea>
+        </div>
+      </details>
+      <details class="widget" id="w-offer" open>
+        <summary><h3>Offer</h3></summary>
+        <div class="body">
+          <p class="soft">How people get it. Change anything that's wrong.</p>
+          <div class="rows" id="offerRows"></div>
+          <textarea id="offer" hidden></textarea>
+        </div>
+      </details>
+    </div>
+    <div class="finish" id="finish" hidden>
+      <button id="write" form="info">Write my posts</button>
+      <p class="spot" id="profileSpot" role="status"></p>
+    </div>
+    <div class="widgets" id="postTools">
+      <details class="widget wide" id="w-post" open>
+        <summary><h3>Post to all 3</h3></summary>
+        <div class="body">
+          <div class="actions writerow">
+            <button type="button" id="writeHere">Write my posts</button>
+            <span class="soft">Uses what you put in <a href="/profile">Profile</a>.</span>
+          </div>
+          <p id="popups" class="popups" hidden></p>
+          <div class="actions">
+            <button type="button" id="openAll">Open all 3</button>
+            <span class="soft">Opens X, LinkedIn and Reddit in new tabs with your posts. You still press post on each one.</span>
+          </div>
+          <p class="spot" id="openSpot" role="status"></p>
+          <div class="services">
+            <section>
+              <h4>X</h4>
+              <p class="soft">Short and direct.</p>
+              <textarea id="x" maxlength="5000" aria-label="X post"></textarea>
+              <div class="actions">
+                <a class="go" id="xGo" target="_blank" rel="noopener">Open in X</a>
+                <button type="button" class="plain" data-copy="x">Copy</button>
+                <span class="count soft" id="xCount"></span>
+              </div>
+            </section>
+            <section>
+              <h4>LinkedIn</h4>
+              <p class="soft">This also copies your post. If LinkedIn opens empty, just paste it.</p>
+              <textarea id="linkedin" maxlength="5000" aria-label="LinkedIn post"></textarea>
+              <div class="actions">
+                <a class="go" id="linkedinGo" target="_blank" rel="noopener">Open in LinkedIn</a>
+                <button type="button" class="plain" data-copy="linkedin">Copy</button>
+              </div>
+            </section>
+            <section>
+              <h4>Reddit</h4>
+              <p class="soft">Read the subreddit's rules first. Many remove posts that promote something.</p>
+              <input id="redditTitle" maxlength="300" aria-label="Reddit title" placeholder="Title">
+              <textarea id="reddit" maxlength="10000" aria-label="Reddit post"></textarea>
+              <div class="actions">
+                <a class="go" id="redditGo" target="_blank" rel="noopener">Open in Reddit</a>
+                <button type="button" class="plain" data-copy="reddit">Copy</button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </details>
+      <details class="widget wide" id="w-one" open>
+        <summary><h3>Post one thing</h3></summary>
+        <div class="body">
+          <label for="post" class="ownlabel">Write your post</label>
+          <textarea id="post" maxlength="10000" placeholder="What do you want to say?"></textarea>
+          <p class="count soft" id="postCount"></p>
+          <fieldset>
+            <legend>Where do you want to post it?</legend>
+            <div class="kinds sites">
+              <label><input type="checkbox" name="site" value="x"> X</label>
+              <label><input type="checkbox" name="site" value="linkedin"> LinkedIn</label>
+              <label><input type="checkbox" name="site" value="reddit"> Reddit</label>
+            </div>
+          </fieldset>
+          <div id="redditOnly" hidden>
+            <label for="postTitle">Reddit title</label>
+            <input id="postTitle" maxlength="300" autocomplete="off" placeholder="Leave blank to use your first line">
+            <p class="soft">Read the subreddit's rules first. Many remove posts that promote something.</p>
+          </div>
+          <p id="popupsOne" class="popups" hidden></p>
+          <div class="actions">
+            <button type="button" id="send"></button>
+            <button type="button" class="plain" id="copyPost">Copy</button>
+            <span class="soft">Opens the site with your post filled in. You press post there.</span>
+          </div>
+          <p class="spot" role="status"></p>
+        </div>
+      </details>
+      <details class="widget claude" id="w-claude" open>
+        <summary><h3>Ask AI</h3></summary>
+        <div class="body">
+          <p id="askNote"></p>
+          <div class="asks" id="asks"></div>
+          <p class="spot" role="status"></p>
+          <textarea id="answer" readonly hidden aria-label="Answer"></textarea>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  </div>
+  <footer>Nothing is posted until you press post on that site. <a href="/privacy">Privacy</a>
+    <button type="button" id="deleteAccount" hidden>Delete my account</button></footer>
+  </div>
+</main>
+</body>
+</html>

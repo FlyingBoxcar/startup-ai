@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log in | Startup AI</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/common.js" defer></script>
+<script src="/account.js" defer></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="/">Startup AI</a>
+  <nav id="nav"></nav>
+</header>
+<main class="narrow">
+  <form id="account">
+    <h1 id="title"></h1>
+    <p class="soft" id="intro"></p>
+    <div id="emailRow">
+      <label for="email">Email</label>
+      <input id="email" type="email" maxlength="200" required autocomplete="email">
+    </div>
+    <div id="passwordRow">
+      <label for="password" id="passwordLabel">Password</label>
+      <input id="password" type="password" maxlength="200" required>
+    </div>
+    <p class="soft" id="hint">At least 8 characters.</p>
+    <p class="error" id="error" role="alert" hidden></p>
+    <p id="done" role="status" hidden></p>
+    <button id="submit"></button>
+    <p class="soft" id="privacyNote" hidden>See <a href="/privacy">what we save and why</a>.</p>
+  </form>
+  <p class="switch" id="forgotRow" hidden><a href="/forgot">Forgot your password?</a></p>
+  <p class="switch"><span id="switchText"></span> <a id="switchLink"></a></p>
+</main>
+</body>
+</html>
