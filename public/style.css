@@ -299,3 +299,4 @@ button.link, footer button { background:none; border:0; color:inherit; }
 .startup dt { font-size:13px; font-weight:400; color:var(--soft); margin:0; } .startup dd { font-size:20px; font-weight:700; margin:0; }
 #viewTitle { overflow-wrap:anywhere; min-width:0; }
 @media (max-width:480px) { .tabs { gap:2px; } .tabs a { padding:9px 11px; } }
+#addOther { margin-left:auto; text-align:right; } #addOther:not([hidden]) + #resetLayout { margin-left:0; }

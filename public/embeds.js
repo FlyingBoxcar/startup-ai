@@ -89,7 +89,7 @@ function embedPanel(embed) {
   remove.setAttribute("aria-label", `Remove ${embed.title}`);
   remove.onclick = async () => {
     if (!confirm("Remove this from your Analytics? Nothing changes on the other site.")) return;
-    try { await saveEmbeds(embeds.filter((e) => e.id !== embed.id)); panel.remove(); } catch (err) { alert("Not removed. " + err.message); }
+    try { await saveEmbeds(embeds.filter((e) => e.id !== embed.id)); panel.remove(); showShortcut(); } catch (err) { alert("Not removed. " + err.message); }
   };
   if (embed.kind === "vscode") {
     fillVscode(embed, heading, body);
@@ -140,6 +140,7 @@ $("embedForm").onsubmit = async (e) => {
     const panel = embedPanel(embed);
     addWidget(panel);
     showView();
+    showShortcut();
     $("embedValue").value = "";
     $("embedBox").open = false;
     panel.scrollIntoView({ block: "nearest" });
@@ -149,6 +150,16 @@ $("embedForm").onsubmit = async (e) => {
   }
   button.disabled = false;
 };
+
+$("addOther").onclick = () => {
+  $("embedBox").open = true;
+  $("embedBox").scrollIntoView({ block: "center" });
+  $("embedKind").value = "vscode";
+  showKind();
+  $("embedValue").focus({ preventScroll: true });
+};
+// The shortcut at the top, until they've added something.
+const showShortcut = () => { $("addOther").hidden = !DASHBOARD || embeds.length > 0; };
 
 session.then(async ({ user }) => {
   embedUser = user;
@@ -162,4 +173,5 @@ session.then(async ({ user }) => {
   }
   embeds.forEach((embed) => addWidget(embedPanel(embed)));
   postsReady.then(showView);
+  showShortcut();
 }).catch((err) => console.warn("Other analytics didn't load:", err.message));

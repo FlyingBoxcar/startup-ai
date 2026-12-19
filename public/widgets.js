@@ -2,6 +2,7 @@
 // The layout is kept in this browser, so a phone and a computer can each have their own.
 const LAYOUT = DASHBOARD ? "startup-ai-layout-dashboard" : "startup-ai-layout";
 const board = $("widgets"), FIRST = [...board.children].map((w) => w.dataset.widget);
+const ADDED = DASHBOARD ? .25 : 1000; // where added panels start: right under the startups on the dashboard, last on Analytics
 const readLayout = () => { try { const l = JSON.parse(localStorage.getItem(LAYOUT)); return { order: l?.order ?? [], half: l?.half ?? [] }; } catch { return { order: [], half: [] }; } };
 const widgets = () => [...board.children];
 const visible = () => widgets().filter((w) => !w.hidden);
@@ -27,7 +28,7 @@ function setHalf(widget, half) {
 function sortWidgets() {
   const { order, half } = readLayout();
   // Widgets that are new since they saved their layout: ours go where they'd normally be, added ones go last.
-  const spot = (w) => { const i = order.indexOf(w.dataset.widget), usual = FIRST.indexOf(w.dataset.widget); return i >= 0 ? i : usual >= 0 ? usual - .5 : 1000; };
+  const spot = (w) => { const i = order.indexOf(w.dataset.widget), usual = FIRST.indexOf(w.dataset.widget); return i >= 0 ? i : usual >= 0 ? usual - .5 : ADDED; };
   for (const widget of widgets().sort((a, b) => spot(a) - spot(b))) { if (board.lastElementChild !== widget) place(widget, null); setHalf(widget, half.includes(widget.dataset.widget)); }
 }
 
@@ -108,7 +109,7 @@ function addWidget(widget) {
 
 $("resetLayout").onclick = () => {
   localStorage.removeItem(LAYOUT);
-  const spot = (w) => { const i = FIRST.indexOf(w.dataset.widget); return i < 0 ? FIRST.length : i; };
+  const spot = (w) => { const i = FIRST.indexOf(w.dataset.widget); return i < 0 ? ADDED : i; };
   for (const widget of widgets().sort((a, b) => spot(a) - spot(b))) { if (board.lastElementChild !== widget) place(widget, null); setHalf(widget, false); }
   $("resetLayout").hidden = true;
   $("moved").textContent = "Layout reset.";
