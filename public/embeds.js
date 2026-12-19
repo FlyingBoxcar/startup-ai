@@ -110,6 +110,10 @@ function embedPanel(embed) {
   const panel = make("section", { className: "panel embed" }, make("div", { className: "charthead" }, heading, links), body);
   panel.dataset.widget = "embed-" + embed.id;
   panel.dataset.name = embed.title;
+  if (typeof embed.startup === "string") {
+    panel.dataset.startup = embed.startup;
+    if (DASHBOARD && embed.startup) body.before(make("p", { className: "soft", textContent: embed.startup })); // which startup it's for
+  }
   return panel;
 }
 
@@ -129,8 +133,8 @@ $("embedForm").onsubmit = async (e) => {
   const button = $("embedForm").querySelector("button");
   button.disabled = true;
   try {
-    const embed = { id: crypto.randomUUID(), ...readEmbed($("embedKind").value, $("embedValue").value) };
-    if (embeds.some((o) => o.kind === embed.kind && o.value === embed.value)) throw new Error("You already added that.");
+    const embed = { id: crypto.randomUUID(), ...readEmbed($("embedKind").value, $("embedValue").value), startup: viewing() };
+    if (embeds.some((o) => o.kind === embed.kind && o.value === embed.value && (o.startup ?? null) === embed.startup)) throw new Error("You already added that.");
     if (embeds.length >= 12) throw new Error("You can add up to 12.");
     await saveEmbeds([...embeds, embed]);
     const panel = embedPanel(embed);
@@ -147,13 +151,12 @@ $("embedForm").onsubmit = async (e) => {
 };
 
 session.then(async ({ user }) => {
-  if (!DASHBOARD) return; // these only show there
   embedUser = user;
   const local = localEmbeds();
   embeds = user ? (await api("GET", "/api/embeds")).list : local;
   if (user && local.length) {
     // Added before signing in: move them into the account.
-    const extra = local.filter((e) => !embeds.some((o) => o.kind === e.kind && o.value === e.value));
+    const extra = local.filter((e) => !embeds.some((o) => o.kind === e.kind && o.value === e.value && (o.startup ?? null) === (e.startup ?? null)));
     await saveEmbeds([...embeds, ...extra].slice(0, 12));
     localStorage.removeItem(LOCAL_EMBEDS);
   }

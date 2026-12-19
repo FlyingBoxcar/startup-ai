@@ -79,8 +79,11 @@ function showView() {
   $("every").hidden = !DASHBOARD || !some;
   $("linkPanel").hidden = DASHBOARD || !shown().length;
   $("addByHand").hidden = DASHBOARD; // a post needs to belong to a startup
-  $("embedBox").hidden = !DASHBOARD;
-  for (const panel of document.querySelectorAll("#widgets > .embed")) panel.hidden = !DASHBOARD;
+  // The dashboard has every panel. Analytics has this startup's, and any that aren't tied to a startup they still have.
+  for (const panel of document.querySelectorAll("#widgets > .embed")) {
+    const owner = panel.dataset.startup;
+    panel.hidden = !DASHBOARD && owner !== undefined && owner !== name && allNames().includes(owner);
+  }
 }
 
 // One card per startup, the most seen first.
