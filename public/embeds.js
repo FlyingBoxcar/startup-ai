@@ -5,7 +5,7 @@ const localEmbeds = () => { try { return JSON.parse(localStorage.getItem(LOCAL_E
 const KINDS = {
   vscode: { label: "Your extension's Marketplace link", placeholder: "https://marketplace.visualstudio.com/items?itemName=...", help: "To find it: search for your extension on marketplace.visualstudio.com, open it, and copy the address at the top of your browser. Shows its downloads and rating." },
   gumroad: { help: "Gumroad doesn't stay logged in inside other sites, so this adds a button that opens your sales page." },
-  sitestats: { help: "This site's numbers from your Stats page: real people, visits, time on site, accounts and sign-ups. Only you can see them." },
+  sitestats: { help: "Your Stats page, shown right here: real people, visits, time on site, accounts and sign-ups. Only you can see it." },
   page: { label: "The page's link, or its iframe code", placeholder: "https://...", help: "To find it: on the other site, look for a Share or Embed button and copy the link or code it gives you. If there isn't one, that site probably can't be shown here. Pages that need a login usually won't load." },
 };
 let embeds = [], embedUser = null;
@@ -33,7 +33,7 @@ function readEmbed(kind, text) {
   if (extension) return { kind: "vscode", value: extension, title: extension };
   if (/^([\w-]+\.)?gumroad\.com$/.test(URL.parse(text)?.hostname ?? "")) kind = "gumroad";
   if (kind === "gumroad") return { kind, value: "", title: "Gumroad" };
-  if (kind === "sitestats") return { kind, value: "", title: "Startup AI site stats" };
+  if (kind === "sitestats") return { kind, value: "", title: "Stats" };
   if (kind === "vscode") {
     if (!/^[\w-]{1,100}\.[\w.-]{1,100}$/.test(text)) throw new Error("Paste the link to your extension's Marketplace page.");
     return { kind, value: text, title: text };
@@ -69,21 +69,6 @@ async function openVsx(id) {
 const outside = (href, textContent) => make("a", { href, textContent, target: "_blank", rel: "noopener noreferrer" });
 const tile = (title, value, note = "") => make("div", {}, make("p", { className: "soft", textContent: title }),
   make("p", { className: "big", textContent: value }), make("p", { className: "soft", textContent: note }));
-
-// This site's own numbers, from the owner-only Stats page.
-function fillSiteStats(body) {
-  body.replaceChildren(make("p", { className: "soft", textContent: "Getting the numbers…" }));
-  api("GET", "/api/stats").then(({ today, rows, accounts }) => {
-    const since = new Date(Date.parse(today) - 6 * 864e5).toISOString().slice(0, 10);
-    const total = (name) => rows.filter((r) => r.day >= since && r.name === name).reduce((sum, r) => sum + r.n, 0);
-    const timed = total("timed"), s = timed ? Math.round(total("seconds") / timed) : 0;
-    const time = !timed ? "–" : s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`;
-    body.replaceChildren(make("div", { className: "embedtiles" },
-      tile("Real people", number(total("person")), "last 7 days"), tile("Visits", number(total("visit")), "last 7 days"),
-      tile("Time on site", time, "average per real visit"), tile("Accounts", number(accounts.total), "right now, without yours"),
-      tile("Signed up", number(total("signup")), "last 7 days"), tile("Wrote posts", number(total("wrote")), "last 7 days")));
-  }).catch((err) => body.replaceChildren(make("p", { className: "soft", textContent: err.status === 403 ? "Only the owner can see this. Log in with the owner's account." : "Couldn't load the numbers. Refresh to try again." })));
-}
 
 function fillVscode(embed, heading, body) {
   body.replaceChildren(make("p", { className: "soft", textContent: "Getting the numbers…" }));
@@ -156,8 +141,9 @@ function embedPanel(embed) {
     links.append(outside("https://marketplace.visualstudio.com/items?itemName=" + encodeURIComponent(embed.value), "See page"),
       outside("https://marketplace.visualstudio.com/manage", "Full report"));
   } else if (embed.kind === "sitestats") {
-    fillSiteStats(body);
-    links.append(make("a", { href: "/stats", textContent: "Full stats" }));
+    // This site's own Stats page. Only this site can show it in a frame, and only the owner sees the numbers.
+    body.append(make("iframe", { title: "Stats", loading: "lazy", src: "/stats?embed=1", className: "statsframe" }));
+    links.append(make("a", { href: "/stats", target: "_blank", textContent: "Open in a new tab" }));
   } else if (embed.kind === "gumroad") {
     body.append(make("p", { className: "soft", textContent: "Your sales, views and where buyers came from." }));
     links.append(outside("https://gumroad.com/dashboard/sales", "Open Gumroad sales"));
@@ -228,7 +214,7 @@ const showShortcut = () => { $("addOther").hidden = !DASHBOARD || embeds.length 
 session.then(async ({ user }) => {
   embedUser = user;
   // Only the owner can add this site's own stats.
-  if (user?.owner) $("embedKind").append(make("option", { value: "sitestats", textContent: "This site's stats (only you see it)" }));
+  if (user?.owner) $("embedKind").append(make("option", { value: "sitestats", textContent: "Stats page (only you see it)" }));
   const local = localEmbeds();
   embeds = user ? (await api("GET", "/api/embeds")).list : local;
   if (user && local.length) {

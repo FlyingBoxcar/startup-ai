@@ -1,4 +1,5 @@
 const $ = (id) => document.getElementById(id);
+if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embedded"); // shown inside Analytics
 const number = (n) => n.toLocaleString("en-US");
 const niceDay = (day) => new Date(day + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 const duration = (s) => (s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${Math.floor(s / 3600)}h ${Math.round(s % 3600 / 60)}m`);

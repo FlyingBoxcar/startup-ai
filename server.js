@@ -396,7 +396,7 @@ const escapeHtml = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const server = createServer(async (req, res) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "same-origin");
-  res.setHeader("Content-Security-Policy", "default-src 'self'; connect-src 'self' https://openrouter.ai https://marketplace.visualstudio.com https://open-vsx.org; frame-src https:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+  res.setHeader("Content-Security-Policy", "default-src 'self'; connect-src 'self' https://openrouter.ai https://marketplace.visualstudio.com https://open-vsx.org; frame-src 'self' https:; frame-ancestors 'self'; base-uri 'none'; form-action 'self'");
   res.setHeader("Cache-Control", "no-store");
   if (HTTPS) res.setHeader("Strict-Transport-Security", "max-age=31536000");
   const send = (status, data) => {
