@@ -5,10 +5,10 @@ const localEmbeds = () => { try { return JSON.parse(localStorage.getItem(LOCAL_E
 const KINDS = {
   vscode: { label: "Your extension's Marketplace link", placeholder: "https://marketplace.visualstudio.com/items?itemName=...", help: "To find it: search for your extension on marketplace.visualstudio.com, open it, and copy the address at the top of your browser. Shows its downloads and rating." },
   gumroad: { help: "Gumroad doesn't stay logged in inside other sites, so this adds a button that opens your sales page." },
-  sitestats: { help: "Your Stats page, shown right here: real people, visits, time on site, accounts and sign-ups. Only you can see it." },
   page: { label: "The page's link, or its iframe code", placeholder: "https://...", help: "To find it: on the other site, look for a Share or Embed button and copy the link or code it gives you. If there isn't one, that site probably can't be shown here. Pages that need a login usually won't load." },
 };
 let embeds = [], embedUser = null;
+const STATS_FRAME = "/stats?embed=1"; // shown without the site's menu bar
 
 async function saveEmbeds(list) {
   if (embedUser) await api("PUT", "/api/embeds", { list });
@@ -33,13 +33,14 @@ function readEmbed(kind, text) {
   if (extension) return { kind: "vscode", value: extension, title: extension };
   if (/^([\w-]+\.)?gumroad\.com$/.test(URL.parse(text)?.hostname ?? "")) kind = "gumroad";
   if (kind === "gumroad") return { kind, value: "", title: "Gumroad" };
-  if (kind === "sitestats") return { kind, value: "", title: "Stats" };
   if (kind === "vscode") {
     if (!/^[\w-]{1,100}\.[\w.-]{1,100}$/.test(text)) throw new Error("Paste the link to your extension's Marketplace page.");
     return { kind, value: text, title: text };
   }
   const code = /<iframe/i.test(text) ? new DOMParser().parseFromString(text, "text/html").querySelector("iframe")?.getAttribute("src") ?? "" : text;
   const url = URL.parse(code.startsWith("//") ? "https:" + code : code);
+  // This site's own Stats page is the one page of this site that can be shown here.
+  if (url?.host === location.host && url.pathname.replace(/\/+$/, "") === "/stats") return { kind, value: STATS_FRAME, title: "Stats" };
   if (url?.protocol !== "https:") throw new Error("Paste a link that starts with https://, or the iframe code.");
   if (url.hostname === location.hostname) throw new Error("That's this site. Paste a link to another one.");
   if (url.href.length > 2000) throw new Error("That link is too long.");
@@ -140,9 +141,9 @@ function embedPanel(embed) {
     fillVscode(embed, heading, body);
     links.append(outside("https://marketplace.visualstudio.com/items?itemName=" + encodeURIComponent(embed.value), "See page"),
       outside("https://marketplace.visualstudio.com/manage", "Full report"));
-  } else if (embed.kind === "sitestats") {
+  } else if (embed.kind === "sitestats" || embed.value === STATS_FRAME) {
     // This site's own Stats page. Only this site can show it in a frame, and only the owner sees the numbers.
-    body.append(make("iframe", { title: "Stats", loading: "lazy", src: "/stats?embed=1", className: "statsframe" }));
+    body.append(make("iframe", { title: "Stats", loading: "lazy", src: STATS_FRAME, className: "statsframe" }));
     links.append(make("a", { href: "/stats", target: "_blank", textContent: "Open in a new tab" }));
   } else if (embed.kind === "gumroad") {
     body.append(make("p", { className: "soft", textContent: "Your sales, views and where buyers came from." }));
@@ -213,8 +214,8 @@ const showShortcut = () => { $("addOther").hidden = !DASHBOARD || embeds.length 
 
 session.then(async ({ user }) => {
   embedUser = user;
-  // Only the owner can add this site's own stats.
-  if (user?.owner) $("embedKind").append(make("option", { value: "sitestats", textContent: "Stats page (only you see it)" }));
+  // Tell the owner they can show their Stats page here too.
+  if (user?.owner) { KINDS.page.help += ` To see your Stats here, paste ${location.origin}/stats`; showKind(); }
   const local = localEmbeds();
   embeds = user ? (await api("GET", "/api/embeds")).list : local;
   if (user && local.length) {

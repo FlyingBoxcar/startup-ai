@@ -578,6 +578,7 @@ $("asks").replaceChildren(...Object.keys(ASKS).map((text) => {
 function showTab() {
   const profile = location.pathname === "/profile";
   $("profile").hidden = $("finish").hidden = !profile;
+  $("recoveryRow").hidden = !profile || !user;
   $("info").hidden = !profile;
   for (const id of ["postTools", "aiBar", "toggleAll"]) $(id).hidden = profile;
   $("postsTitle").textContent = profile ? "Your customer and offer" : "Your tools";
@@ -823,7 +824,8 @@ session.then((me) => {
   user = me.user;
   startups = me.startups;
   $("signedOut").hidden = Boolean(user);
-  $("deleteAccount").hidden = $("recoveryLink").hidden = !user;
+  $("deleteAccount").hidden = !user;
+  $("recoveryRow").hidden = location.pathname !== "/profile" || !user;
   if (user && local && [...INFO, ...DRAFTS].some((id) => local[id]?.trim())) {
     // They wrote something before signing in: move it into the account.
     show({ id: null, data: local });

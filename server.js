@@ -190,7 +190,7 @@ function cleanEmbeds(list) {
   return JSON.stringify(list.map((e) => {
     const text = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");
     const good = e && (e.kind === "gumroad" || e.kind === "sitestats" || (e.kind === "vscode" && /^[\w-]{1,100}\.[\w.-]{1,100}$/.test(e.value))
-      || (e.kind === "page" && typeof e.value === "string" && e.value.length <= 2000 && URL.parse(e.value)?.protocol === "https:"));
+      || (e.kind === "page" && (e.value === "/stats?embed=1" || (typeof e.value === "string" && e.value.length <= 2000 && URL.parse(e.value)?.protocol === "https:"))));
     if (!good) throw fail(400, "Bad request.");
     return { id: text(e.id, 64), kind: e.kind, value: e.kind === "gumroad" || e.kind === "sitestats" ? "" : e.value, title: text(e.title, 60),
       startup: typeof e.startup === "string" ? e.startup.slice(0, 40) : null }; // null shows it with every startup
